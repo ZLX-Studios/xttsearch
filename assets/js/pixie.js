@@ -61,6 +61,70 @@
     return r.toLocaleString("en-US", { maximumFractionDigits: 10 });
   }
 
+  /* ---------- follow-up chip hygiene ----------
+     Chips must be fixed, sane questions: never grow the query by
+     appending words like "explained" (that looped forever:
+     "xyzzy explained" -> "xyzzy explained explained" -> ...),
+     never repeat, and never be absurdly long. */
+  var MAX_CHIP_LEN = 64;
+  var MAX_QUERY_DISPLAY = 80;
+  function collapseWs(s) { return String(s == null ? "" : s).replace(/\s+/g, " ").trim(); }
+  function truncateDisplay(s, max) {
+    s = collapseWs(s);
+    if (s.length <= max) return s;
+    var cut = s.slice(0, max - 1);
+    var sp = cut.lastIndexOf(" ");
+    return (sp > 20 ? cut.slice(0, sp) : cut).trim() + "…";
+  }
+  /* Remove standalone explained/explain tokens anywhere, repeatedly. */
+  function stripExplained(s) {
+    var out = collapseWs(s), prev;
+    do {
+      prev = out;
+      out = collapseWs(out.replace(/\b(explained|explain|explaining)\b/gi, " "));
+    } while (out !== prev);
+    return out;
+  }
+  /* Reduce a query/heading to a short, stable subject for chip
+     templates. Stripping the template suffixes back off makes chips
+     idempotent: clicking "xyzzy history" regenerates the same chips
+     instead of "xyzzy history history". */
+  function cleanSubject(raw) {
+    var s = stripExplained(raw).replace(/[?!.]+$/, "");
+    var prev;
+    do {
+      prev = s;
+      s = s.replace(/^(what(?:'s| is)|who is|define|definition of|meaning of|examples of|tell me about)\s+/i, "");
+      s = s.replace(/\s+(history|examples?|synonyms?|in a sentence|meaning|definition)$/i, "");
+      s = collapseWs(s);
+    } while (s !== prev && s);
+    if (s.length > 48) s = truncateDisplay(s, 48).replace(/…$/, "").trim();
+    return s;
+  }
+  function sanitizeFollowups(list, currentQuery) {
+    var seen = {}, out = [];
+    var current = stripExplained(currentQuery).toLowerCase();
+    (list || []).forEach(function (f) {
+      var chip = stripExplained(f);
+      if (!chip) return;
+      if (chip.length > MAX_CHIP_LEN) chip = truncateDisplay(chip, MAX_CHIP_LEN).replace(/…$/, "").trim();
+      var key = chip.toLowerCase();
+      if (!key || seen[key] || key === current) return;
+      seen[key] = true;
+      out.push(chip);
+    });
+    return out.slice(0, 3);
+  }
+  /* Fixed sane follow-ups for a subject (or fixed examples when the
+     subject is unusable). Templates only, never query + suffix. */
+  function fixedFollowups(subject, kind) {
+    var subj = cleanSubject(subject);
+    if (!subj || subj.length < 2) return ["what is Paper Clash", "what is XTT", "15% of 200"];
+    return kind === "definition"
+      ? ["define " + subj, subj + " synonyms", "examples of " + subj]
+      : ["what is " + subj, subj + " history", "examples of " + subj];
+  }
+
   /* ---------- calculator: safe recursive-descent parser, no eval ---------- */
   function tokenize(expr) {
     var tokens = [], i = 0, c;
@@ -565,8 +629,33 @@
   ];
 
   function xttAnswer(q) {
-    var s = normalizeQuery(q);
+    /* Fuzzy: drop filler like "explained" (however many times it was
+       appended) before matching, so "paper clash explained explained
+       explained" still lands on Paper Clash. */
+    var s = normalizeQuery(stripExplained(q));
     if (!s.trim()) return null;
+    /* "paperclash" / "paper-clash" / "paper clash" anywhere in the
+       query matches, LITE first so it keeps priority. */
+    var compact = s.replace(/[^a-z0-9]/g, "");
+    if (compact.indexOf("paperclash") !== -1) {
+      var lite = compact.indexOf("paperclashlite") !== -1 ||
+        hasAny(s, ["lite", "website download", "download from the website"]);
+      var pc = null;
+      for (var k = 0; k < XTT_KB.length; k++) {
+        if (XTT_KB[k].id === (lite ? "paper-clash-lite" : "paper-clash")) { pc = XTT_KB[k]; break; }
+      }
+      if (pc) {
+        var pcText = pc.text;
+        if (pc.intents) {
+          for (var m = 0; m < pc.intents.length; m++) {
+            if (hasAny(s, pc.intents[m].when)) { pcText = pc.intents[m].text; break; }
+          }
+        }
+        return { kind: "xtt", id: pc.id, headline: pc.headline, text: pcText,
+                 sources: pc.sources.slice(),
+                 followups: sanitizeFollowups(pc.followups, q) };
+      }
+    }
     for (var i = 0; i < XTT_KB.length; i++) {
       var entry = XTT_KB[i];
       if (!entry.match(s)) continue;
@@ -577,7 +666,8 @@
         }
       }
       return { kind: "xtt", id: entry.id, headline: entry.headline, text: text,
-               sources: entry.sources.slice(), followups: entry.followups.slice() };
+               sources: entry.sources.slice(),
+               followups: sanitizeFollowups(entry.followups, q) };
     }
     return null;
   }
@@ -636,9 +726,11 @@
 
     if (!headline && !body) {
       return { found: false, kind: "none", headline: "",
-        text: "Hmm, my sources came up empty for “" + q + "”. No sparkles were harmed — " +
+        text: "Hmm, my sources came up empty for “" +
+              truncateDisplay(stripExplained(q), MAX_QUERY_DISPLAY) +
+              "”. No sparkles were harmed — " +
               "try fewer words, or peek at the full-web links below and I'll cheer you on.",
-        sources: [], followups: [q + " explained", "what is " + q] };
+        sources: [], followups: sanitizeFollowups(fixedFollowups(topic || q, kind), q) };
     }
 
     /* Wikipedia enriches a DDG answer when they are about the same thing */
@@ -651,14 +743,12 @@
 
     body = firstSentences(body, kind === "xtt" ? 1200 : 460);
     var subject = topic || (ddg && ddg.Heading) || (wiki && wiki.title) || q;
-    if (!followups.length) {
-      followups = kind === "definition"
-        ? [subject + " in a sentence", subject + " synonyms", "examples of " + subject]
-        : ["what is " + subject, subject + " history", subject + " examples"];
-    }
+    if (!followups.length) followups = fixedFollowups(subject, kind);
+    followups = sanitizeFollowups(followups, q);
     var text = (local ? "" : pick(OPENERS, q)) +
       (headline && body && headline !== body ? headline + " " + body : (body || headline));
-    return { found: true, kind: kind, headline: headline, text: text,
+    return { found: true, kind: kind,
+             headline: truncateDisplay(headline, MAX_QUERY_DISPLAY), text: text,
              sources: sources, followups: followups.slice(0, 3) };
   }
 
@@ -683,9 +773,9 @@
                 : "<span>" + esc(s.label) + "</span>";
             }).join(" · ") + "</p>"
           : "") +
-        (state.followups && state.followups.length
+        (state.followups && sanitizeFollowups(state.followups, "").length
           ? '<div class="pixie-chips" aria-label="Ask Pixie next">' +
-            state.followups.map(function (f) {
+            sanitizeFollowups(state.followups, "").map(function (f) {
               return '<button type="button" class="pixie-chip" data-pixie-followup="' + esc(f) + '">' +
                 esc(f) + "</button>";
             }).join("") + "</div>"
@@ -756,7 +846,10 @@
     xttAnswer: xttAnswer, XTT_KB: XTT_KB,
     composeAnswer: composeAnswer, cardHtml: cardHtml, typeText: typeText,
     stopTyping: stopTyping, greetingFor: greetingFor, greetingHtml: greetingHtml,
-    EXAMPLES: EXAMPLES, FINE_PRINT: FINE_PRINT, fmt: fmt
+    EXAMPLES: EXAMPLES, FINE_PRINT: FINE_PRINT, fmt: fmt,
+    stripExplained: stripExplained, cleanSubject: cleanSubject,
+    sanitizeFollowups: sanitizeFollowups, fixedFollowups: fixedFollowups,
+    truncateDisplay: truncateDisplay
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") window.XTTPixie = api;
