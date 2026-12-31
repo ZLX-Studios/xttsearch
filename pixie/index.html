@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Talk to Pixie — XTT Search</title>
-<meta name="description" content="Chat with Pixie, XTT Search's tiny AI fairy. Free brain by default, or bring your own OpenAI key. No sponsored results. Free forever.">
+<meta name="description" content="Chat with Pixie, XTT Search's tiny AI fairy. Free brain by default, or bring your own NVIDIA Build, Gemini or OpenAI key. No sponsored results. Free forever.">
 <meta name="theme-color" content="#050505">
 <link rel="icon" type="image/png" href="/assets/img/xtt-logo-transparent.png">
-<link rel="stylesheet" href="/assets/css/main.css?v=11">
+<link rel="stylesheet" href="/assets/css/main.css?v=12">
 </head>
 <body data-wallpaper="violet-void">
 <header class="topbar">
@@ -42,23 +42,43 @@
   </section>
 
   <details class="chat-connect">
-    <summary>Optional: bring your own OpenAI key (ChatGPT brain)</summary>
+    <summary>Optional: bring your own key (NVIDIA Build / Gemini / OpenAI brain)</summary>
     <p>By default Pixie runs on a free no-key brain (Pollinations) — nothing
-       to set up. Want her smarter? Paste <strong>your own</strong> OpenAI API
-       key below (get one at
-       <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">platform.openai.com/api-keys</a>)
-       and she'll talk to ChatGPT (<code>gpt-4o-mini</code>) directly from
-       your browser. No proxy, no workers.dev, nothing to deploy.</p>
-    <p><strong>Your key stays in this browser</strong> (localStorage only) and
-       is sent only to <code>api.openai.com</code> when you chat. It is never
-       sent to XTT and never put in the site's code. Anyone with access to
-       this browser profile could read it, so don't paste it on a shared
-       computer — use <em>Clear key</em> when you're done. Note: ChatGPT Plus
-       is not API billing; API use is pay-per-token on your OpenAI account
-       (gpt-4o-mini is cheap, and XTT/maths questions still answer locally
-       for free).</p>
+       to set up. Want her smarter? Pick a provider, paste <strong>your
+       own</strong> API key below, and she'll talk to it directly from your
+       browser. No proxy, no workers.dev, nothing to deploy.</p>
+    <ul class="chat-provider-list">
+      <li><strong>NVIDIA Build</strong> (free credits, big open models like
+        Llama 3.3 70B) — get an <code>nvapi-</code> key at
+        <a href="https://build.nvidia.com" target="_blank" rel="noopener">build.nvidia.com</a>.
+        Heads-up: NVIDIA may block direct browser (CORS) calls; if it does,
+        Pixie will say so clearly and fall back to her free brain — a proxy
+        would be needed to use an NVIDIA key from a website.</li>
+      <li><strong>Google Gemini</strong> (generous free tier) — get an
+        <code>AIza</code> key at
+        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.</li>
+      <li><strong>OpenAI</strong> (ChatGPT, pay-per-token) — get an
+        <code>sk-</code> key at
+        <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">platform.openai.com/api-keys</a>.
+        ChatGPT Plus is not API billing.</li>
+    </ul>
+    <p><strong>Your key stays in this browser</strong> (localStorage only,
+       one slot per provider) and is sent only to that provider's API host
+       (<code>integrate.api.nvidia.com</code>,
+       <code>generativelanguage.googleapis.com</code> or
+       <code>api.openai.com</code>) when you chat. It is never sent to XTT
+       and never put in the site's code. Anyone with access to this browser
+       profile could read it, so don't paste it on a shared computer — use
+       <em>Clear key</em> when you're done. XTT/maths questions still answer
+       locally for free, and if your key hits its limit Pixie says so and
+       switches to her free brain instead of going dumb.</p>
     <form data-key-form class="chat-api-form" autocomplete="off">
-      <input type="password" data-openai-key placeholder="sk-…" aria-label="Your OpenAI API key"
+      <select data-provider aria-label="API provider">
+        <option value="nvidia">NVIDIA Build</option>
+        <option value="gemini">Google Gemini</option>
+        <option value="openai">OpenAI (ChatGPT)</option>
+      </select>
+      <input type="password" data-openai-key placeholder="nvapi-…" aria-label="Your API key"
              autocomplete="off" autocapitalize="off" spellcheck="false">
       <button type="submit" class="btn">Save key</button>
       <button type="button" class="btn ghost" data-key-clear>Clear key</button>
@@ -76,9 +96,9 @@
   <br><span>an XTT thing</span> · <a href="/pixielegacy/">Pixie Legacy</a>
 </footer>
 
-<script src="/assets/js/common.js?v=11"></script>
-<script src="/assets/js/pixie.js?v=11"></script>
-<script src="/assets/js/pixie-config.js?v=11"></script>
-<script src="/assets/js/pixie-chat.js?v=11"></script>
+<script src="/assets/js/common.js?v=12"></script>
+<script src="/assets/js/pixie.js?v=12"></script>
+<script src="/assets/js/pixie-config.js?v=12"></script>
+<script src="/assets/js/pixie-chat.js?v=12"></script>
 </body>
 </html>

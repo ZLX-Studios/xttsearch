@@ -15,13 +15,25 @@ Free forever. **No sponsored results, ever.**
   no signup**) with a Pixie/XTT system prompt. The free tier is rate-limited
   per IP, so XTT/maths/conversion/date questions are answered instantly by
   her local brain first, and rate-limits/errors fall back to it gracefully.
-  **Optional ChatGPT upgrade — bring your own key:** paste your own
-  OpenAI API key on the chat page (get one at
-  platform.openai.com/api-keys). It is stored only in your browser's
-  localStorage, sent only to `api.openai.com` (`gpt-4o-mini`), with a
-  Clear key button — no proxy and no workers.dev needed. (Advanced
-  alternative: the optional Cloudflare Worker proxy in `worker/`,
-  wired via `window.PIXIE_API_URL`; see `worker/README.md`.)
+  **Optional big-brain upgrade — bring your own key:** pick a provider
+  on the chat page and paste your own key — **NVIDIA Build**
+  (`nvapi-…` from [build.nvidia.com](https://build.nvidia.com), default
+  model `meta/llama-3.3-70b-instruct` via
+  `https://integrate.api.nvidia.com/v1/chat/completions`), **Google
+  Gemini** (`AIza…` from aistudio.google.com/apikey, default
+  `gemini-3.8-flash`), or **OpenAI** (`sk-…` from
+  platform.openai.com/api-keys, `gpt-4o-mini`). All three are
+  OpenAI-compatible; model names are configurable in
+  `assets/js/pixie-config.js`. Keys are stored per-provider only in
+  your browser's localStorage, sent only to that provider's API host,
+  with a Clear key button — no proxy and no workers.dev needed.
+  Pasting a key auto-selects its provider by prefix. If a key hits
+  its limit, Pixie shows a clear notice and falls back to the free
+  Pollinations brain (local only as last resort). **CORS note:**
+  NVIDIA Build may block direct browser calls; Pixie detects that,
+  says so, and falls back — using an NVIDIA key from a website may
+  need the optional Cloudflare Worker proxy in `worker/` (wired via
+  `window.PIXIE_API_URL`; see `worker/README.md`).
 - **Pixie Legacy** (`/pixielegacy/`) — the OG Pixie, preserved as-is:
   same chat, tiny local brain only (frozen snapshot), no Pollinations,
   no external brain, nothing leaves the browser.

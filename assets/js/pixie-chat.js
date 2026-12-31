@@ -5,10 +5,14 @@
    maths / date questions are answered instantly by her local brain
    first, Quota/rate-limit errors show a clear notice, then try the free
    Pollinations brain; local is only the last resort.
-   Optional upgrade — bring your own key: the visitor pastes their
-   own OpenAI key on /pixie/; it lives only in their browser's
-   localStorage and is sent only to api.openai.com (gpt-4o-mini).
-   No proxy/workers.dev needed. An optional self-hosted proxy URL
+   Optional upgrade — bring your own key: the visitor picks a
+   provider (OpenAI / NVIDIA Build / Google Gemini) and pastes their
+   own key on /pixie/; it lives only in their browser's localStorage
+   and is sent only to that provider's API host. NVIDIA Build may
+   block direct browser (CORS) calls — that failure is shown clearly
+   and Pixie falls back to the free Pollinations brain; a proxy
+   would be needed for NVIDIA in that case. No proxy/workers.dev
+   needed for the others. An optional self-hosted proxy URL
    (window.PIXIE_API_URL, see worker/) still works if configured.
    A key is NEVER in this file and never logged. */
 (function () {
@@ -16,6 +20,45 @@
   var HISTORY_KEY = "xttsearch.pixieChat.v1";
   var API_KEY = "xttsearch.pixieApiUrl.v1"; /* optional proxy URL only */
   var OPENAI_KEY = "xttsearch.pixieOpenAiKey.v1"; /* visitor's own key, this browser only */
+  var PROVIDER_KEY = "xttsearch.pixieProvider.v1";
+  /* All three speak OpenAI-compatible chat completions. Keys are
+     stored per-provider in this browser only, never in site code. */
+  var PROVIDERS = {
+    openai: {
+      id: "openai", label: "OpenAI (ChatGPT)", brain: "ChatGPT brain",
+      endpoint: "https://api.openai.com/v1/chat/completions",
+      host: "api.openai.com", modelVar: "PIXIE_OPENAI_MODEL",
+      defaultModel: "gpt-4o-mini", keyStorage: OPENAI_KEY,
+      prefix: "sk-", placeholder: "sk-…",
+      quotaHint: "add billing/credits at platform.openai.com"
+    },
+    nvidia: {
+      id: "nvidia", label: "NVIDIA Build", brain: "NVIDIA Build brain",
+      endpoint: "https://integrate.api.nvidia.com/v1/chat/completions",
+      host: "integrate.api.nvidia.com", modelVar: "PIXIE_NVIDIA_MODEL",
+      defaultModel: "meta/llama-3.3-70b-instruct",
+      keyStorage: "xttsearch.pixieNvidiaKey.v1",
+      prefix: "nvapi-", placeholder: "nvapi-…",
+      quotaHint: "check your credits/limits at build.nvidia.com"
+    },
+    gemini: {
+      id: "gemini", label: "Google Gemini", brain: "Gemini brain",
+      endpoint: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+      host: "generativelanguage.googleapis.com", modelVar: "PIXIE_GEMINI_MODEL",
+      defaultModel: "gemini-3.8-flash",
+      keyStorage: "xttsearch.pixieGeminiKey.v1",
+      prefix: "AIza", placeholder: "AIza…",
+      quotaHint: "check your free-tier limits in Google AI Studio"
+    }
+  };
+  function provider(id) { return PROVIDERS[id] || PROVIDERS.openai; }
+  function detectProvider(key) {
+    key = String(key || "");
+    if (/^nvapi-/.test(key)) return "nvidia";
+    if (/^AIza/.test(key)) return "gemini";
+    if (/^sk-/.test(key)) return "openai";
+    return "";
+  }
   var MAX_HISTORY = 40;      /* stored locally */
   var MAX_SEND = 16;         /* messages sent to the proxy per turn */
 
@@ -31,15 +74,29 @@
     return url.replace(/\/+$/, "");
   }
 
-  function openAiKey() {
-    try { return (localStorage.getItem(OPENAI_KEY) || "").trim(); } catch (e) { return ""; }
+  function providerKey(id) {
+    try { return (localStorage.getItem(provider(id).keyStorage) || "").trim(); }
+    catch (e) { return ""; }
   }
-  function saveOpenAiKey(key) {
+  function saveProviderKey(id, key) {
     try {
-      if (key) localStorage.setItem(OPENAI_KEY, key);
-      else localStorage.removeItem(OPENAI_KEY);
+      if (key) localStorage.setItem(provider(id).keyStorage, key);
+      else localStorage.removeItem(provider(id).keyStorage);
     } catch (e) {}
   }
+  function selectedProvider() {
+    var saved = "";
+    try { saved = localStorage.getItem(PROVIDER_KEY) || ""; } catch (e) {}
+    if (PROVIDERS[saved]) return saved;
+    /* Back-compat: existing OpenAI key users stay on OpenAI;
+       everyone else starts on NVIDIA Build (free credits). */
+    return providerKey("openai") ? "openai" : "nvidia";
+  }
+  function saveSelectedProvider(id) {
+    try { localStorage.setItem(PROVIDER_KEY, provider(id).id); } catch (e) {}
+  }
+  function openAiKey() { return providerKey("openai"); }
+  function saveOpenAiKey(key) { saveProviderKey("openai", key); }
   function maskKey(key) {
     return key ? "••••" + key.slice(-4) : "";
   }
@@ -47,13 +104,13 @@
   /* ---------- local brain fallback ---------- */
   var SMALL_TALK = [
     [/^(hi|hello|hey|yo|hiya|sup)\b/i, "Hey hey! Tiny fairy, big opinions. Ask me maths, dates, meanings — or anything about XTT."],
-    [/how are you/i, "Sparkly, thanks for asking. Slightly underpowered until someone brings me an OpenAI key, but sparkly."],
+    [/how are you/i, "Sparkly, thanks for asking. Slightly underpowered until someone brings me an API key, but sparkly."],
     [/who are you|your name/i, "I'm Pixie, XTT Search's tiny AI fairy. I know XTT's products by heart and I crunch numbers like a champ."],
     [/thank/i, "Anytime! That's what the sparkles are for."],
     [/bye|goodbye/i, "Bye! I'll be here, hovering."],
     [/joke/i, "Why did the search engine break up with the sponsored result? It was tired of being sold a relationship. …I'll stick to maths."],
     [/love you/i, "Aww. I love you too, in a strictly platonic fairy way."],
-    [/dumb|stupid|useless/i, "Rude. Accurate about my current brain size, but rude. Bring your own OpenAI key and I'll be devastatingly smart."]
+    [/dumb|stupid|useless/i, "Rude. Accurate about my current brain size, but rude. Bring your own API key (OpenAI, NVIDIA or Gemini) and I'll be devastatingly smart."]
   ];
   function localReply(text) {
     var P = (typeof window !== "undefined" && window.XTTPixie) ||
@@ -102,45 +159,60 @@
     "MNGamez's YouTube is @MNGamez; XTT's is @xtt57. If you don't know, say so " +
     "honestly instead of inventing. Never claim to be human.";
 
-  function askOpenAI(history, key) {
-    var model = (typeof window !== "undefined" && window.PIXIE_OPENAI_MODEL) || "gpt-4o-mini";
+  function askProvider(history, providerId, key) {
+    var prov = provider(providerId);
+    var model = (typeof window !== "undefined" && window[prov.modelVar]) || prov.defaultModel;
     var messages = [{ role: "system", content: SYSTEM_PROMPT }].concat(
       history.slice(-MAX_SEND).map(function (m) {
         return { role: m.role, content: m.content };
       }));
-    return fetch("https://api.openai.com/v1/chat/completions", {
+    return fetch(prov.endpoint, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         "Authorization": "Bearer " + key
       },
       body: JSON.stringify({ model: model, messages: messages, temperature: 0.8 })
+    }).catch(function (netErr) {
+      /* Browsers hide the reason; NVIDIA Build in particular is known
+         to block direct browser CORS preflight calls. Say so honestly
+         instead of pretending the key is wrong. */
+      var err = new Error(prov.label + " couldn't be reached from your browser" +
+        (prov.id === "nvidia"
+          ? " — NVIDIA Build may block direct browser (CORS) calls, so this may need a proxy"
+          : " (network/CORS)"));
+      err.code = "cors_or_network"; err.provider = prov.id;
+      throw err;
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (data) {
         var reply = data && data.choices && data.choices[0] &&
                     data.choices[0].message && data.choices[0].message.content;
         if (r.ok && reply) return String(reply).trim();
         var errObj = (data && data.error) || {};
-        var msg = errObj.message || "";
-        var code = String(errObj.code || errObj.type || "");
+        var msg = (typeof errObj === "string" ? errObj : errObj.message) || data.detail || "";
+        var code = String(errObj.code || errObj.type || data.code || "");
         var err;
-        if (r.status === 429 && /insufficient_quota|quota|billing|credit/i.test(code + " " + msg)) {
-          err = new Error("OpenAI key hit its limit (add billing/credits at platform.openai.com)");
+        if (r.status === 429 && /insufficient_quota|quota|billing|credit|exhausted/i.test(code + " " + msg)) {
+          err = new Error(prov.label + " key hit its limit (" + prov.quotaHint + ")");
           err.code = "insufficient_quota"; err.status = 429;
         } else if (r.status === 429) {
-          err = new Error("OpenAI rate limit (429) — too many requests, wait a bit and try again");
+          err = new Error(prov.label + " rate limit (429) — too many requests, wait a bit and try again");
           err.code = "rate_limit"; err.status = 429;
-        } else if (r.status === 401) {
-          err = new Error("OpenAI rejected that key (401) — check it and try again");
-          err.code = "invalid_key"; err.status = 401;
+        } else if (r.status === 401 || r.status === 403) {
+          err = new Error(prov.label + " rejected that key (" + r.status + ") — check it and try again");
+          err.code = "invalid_key"; err.status = r.status;
         } else {
-          err = new Error(msg ? "OpenAI: " + msg : "OpenAI said " + r.status);
-          err.code = code || "openai_error"; err.status = r.status;
+          err = new Error(msg ? prov.label + ": " + msg : prov.label + " said " + r.status);
+          err.code = code || "provider_error"; err.status = r.status;
         }
+        err.provider = prov.id;
         throw err;
       });
     });
   }
+  function askOpenAI(history, key) { return askProvider(history, "openai", key); }
+  function askNvidia(history, key) { return askProvider(history, "nvidia", key); }
+  function askGemini(history, key) { return askProvider(history, "gemini", key); }
 
   function askPollinations(history) {
     var url = (typeof window !== "undefined" && window.PIXIE_POLLINATIONS_URL) ||
@@ -167,13 +239,17 @@
   /* Fallback chain: key/proxy -> free Pollinations brain -> local last.
      Never silently drop to local: every switch adds a visible notice. */
   function noticeFor(err, source) {
+    var prov = provider(err && err.provider);
+    var label = (err && err.provider) ? prov.label : (source || "ChatGPT brain");
     if (err && err.code === "insufficient_quota")
-      return "OpenAI key hit its limit (add billing/credits at platform.openai.com) — switching to free brain";
+      return label + " key hit its limit (" + prov.quotaHint + ") — switching to free brain";
     if (err && err.code === "rate_limit")
-      return "OpenAI rate limit hit (too many requests — wait a bit) — switching to free brain";
+      return label + " rate limit hit (too many requests — wait a bit) — switching to free brain";
     if (err && err.code === "invalid_key")
-      return "OpenAI rejected that key — check it below. Switching to free brain";
-    return (source || "ChatGPT brain") + " didn't answer (" + (err && err.message) + ") — switching to free brain";
+      return label + " rejected that key — check it below. Switching to free brain";
+    if (err && err.code === "cors_or_network")
+      return err.message + " — switching to free brain";
+    return label + " didn't answer (" + (err && err.message) + ") — switching to free brain";
   }
   function askWithFallback(history, text, opts) {
     opts = opts || {};
@@ -189,9 +265,12 @@
       });
     }
     if (opts.key) {
-      return askOpenAI(history, opts.key).then(function (reply) {
-        return { reply: reply, notices: notices, brain: "openai" };
-      }).catch(function (err) { notices.push(noticeFor(err, "OpenAI")); return freeBrain(); });
+      var provId = provider(opts.provider).id;
+      return askProvider(history, provId, opts.key).then(function (reply) {
+        return { reply: reply, notices: notices, brain: provId };
+      }).catch(function (err) {
+        notices.push(noticeFor(err, provider(provId).label)); return freeBrain();
+      });
     }
     if (opts.url) {
       return askProxy(opts.url, history).then(function (reply) {
@@ -209,6 +288,7 @@
     var input = document.querySelector("[data-chat-input]");
     var notice = document.querySelector("[data-chat-notice]");
     var keyInput = document.querySelector("[data-openai-key]");
+    var providerSelect = document.querySelector("[data-provider]");
     var keyStatus = document.querySelector("[data-key-status]");
     var P = window.XTTPixie;
 
@@ -220,27 +300,38 @@
       try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(-MAX_HISTORY))); } catch (e) {}
     }
     function refreshNotice() {
-      var key = openAiKey();
-      var key = openAiKey();
+      var provId = selectedProvider();
+      var prov = provider(provId);
+      var key = providerKey(provId);
       var url = apiUrl();
+      if (providerSelect) providerSelect.value = provId;
+      if (keyInput) {
+        keyInput.placeholder = prov.placeholder;
+        keyInput.setAttribute("aria-label", "Your " + prov.label + " API key");
+        if (document.activeElement !== keyInput) keyInput.value = "";
+      }
       if (key) {
-        notice.innerHTML = "Pixie's ChatGPT brain is connected with <strong>your own " +
-          "OpenAI key</strong> (" + esc(maskKey(key)) + "), stored only in this browser " +
-          "and sent only to api.openai.com. XTT/maths questions still answer locally, free.";
+        notice.innerHTML = "Pixie's <strong>" + esc(prov.brain) + "</strong> is connected with " +
+          "<strong>your own " + esc(prov.label) + " key</strong> (" + esc(maskKey(key)) + "), " +
+          "stored only in this browser and sent only to " + esc(prov.host) + ". " +
+          "XTT/maths questions still answer locally, free.";
       } else if (url) {
-        notice.innerHTML = "Pixie's ChatGPT brain is connected via a configured proxy. " +
+        notice.innerHTML = "Pixie's big brain is connected via a configured proxy. " +
           "Messages go to that proxy; history stays in your browser.";
       } else {
         notice.innerHTML = "Pixie is running on her <strong>free brain</strong> (Pollinations, no key needed) " +
           "plus her local XTT/maths tricks. Free brain is rate-limited, so she may " +
-          "occasionally fall back to local answers. Bring your own OpenAI key below for ChatGPT.";
+          "occasionally fall back to local answers. Bring your own key below " +
+          "(NVIDIA Build / Gemini / OpenAI) for a bigger brain.";
       }
       if (keyStatus) {
+        var saved = Object.keys(PROVIDERS).filter(function (id) { return providerKey(id); })
+          .map(function (id) { return provider(id).label; });
         keyStatus.textContent = key
-          ? "Key saved in this browser (" + maskKey(key) + "). Clear key removes it."
-          : "No key saved — Pixie uses the free brain.";
+          ? prov.label + " key saved in this browser (" + maskKey(key) + "). Clear key removes it."
+          : "No " + prov.label + " key saved — Pixie uses the free brain." +
+            (saved.length ? " (Saved for: " + saved.join(", ") + " — switch the picker to use it.)" : "");
       }
-      if (keyInput && document.activeElement !== keyInput) keyInput.value = "";
     }
     function bubble(role, text) {
       var row = document.createElement("div");
@@ -272,7 +363,8 @@
       save();
       var typing = bubble("assistant", "Pixie is thinking…");
       typing.classList.add("chat-typing");
-      var key = openAiKey();
+      var provId = selectedProvider();
+      var key = providerKey(provId);
       var url = apiUrl();
       var showNotices = function (notices) {
         (notices || []).forEach(function (n) {
@@ -302,7 +394,7 @@
         /* XTT / maths / dates / greetings: instant, saves free-brain quota */
         setTimeout(function () { done(localReply(text)); }, 350);
       } else {
-        askWithFallback(history, text, { key: key, url: url }).then(function (res) {
+        askWithFallback(history, text, { key: key, provider: provId, url: url }).then(function (res) {
           done(res.reply, res.notices);
         });
       }
@@ -321,29 +413,53 @@
     if (clear) clear.addEventListener("click", function () {
       history = []; save(); renderAll(); input.focus();
     });
+    if (providerSelect) providerSelect.addEventListener("change", function () {
+      saveSelectedProvider(providerSelect.value);
+      refreshNotice();
+      var prov = provider(selectedProvider());
+      bubble("assistant", providerKey(prov.id)
+        ? prov.label + " brain selected — your saved key (" + maskKey(providerKey(prov.id)) + ") is on."
+        : prov.label + " selected. Paste your " + prov.placeholder.replace("…", "") +
+          " key below, or keep chatting on my free brain.");
+    });
     var keyForm = document.querySelector("[data-key-form]");
     if (keyForm) keyForm.addEventListener("submit", function (e) {
       e.preventDefault();
       var v = keyInput ? keyInput.value.trim() : "";
+      var provId = selectedProvider();
+      var prov = provider(provId);
       if (!v) {
-        bubble("assistant", "Paste your OpenAI key first — it starts with sk-. It stays in this browser, promise.");
+        bubble("assistant", "Paste your " + prov.label + " key first — it starts with " +
+          prov.prefix + ". It stays in this browser, promise.");
         return;
       }
-      if (!/^sk-/.test(v)) {
-        bubble("assistant", "That doesn't look like an OpenAI key (they start with sk-). Nothing saved.");
+      var detected = detectProvider(v);
+      if (!detected) {
+        bubble("assistant", "That doesn't look like an OpenAI (sk-), NVIDIA (nvapi-) or " +
+          "Gemini (AIza) key. Nothing saved.");
         return;
       }
-      saveOpenAiKey(v);
+      if (detected !== provId) {
+        /* Pasted a different provider's key: switch the picker for them. */
+        provId = detected; prov = provider(provId);
+        saveSelectedProvider(provId);
+      }
+      saveProviderKey(provId, v);
       if (keyInput) keyInput.value = "";
       refreshNotice();
-      bubble("assistant", "Key saved — in this browser only. ChatGPT brain on. Say something clever and watch me keep up.");
+      bubble("assistant", prov.label + " key saved — in this browser only. " +
+        prov.brain + " on. Say something clever and watch me keep up." +
+        (provId === "nvidia"
+          ? " Heads-up: NVIDIA may block direct browser calls; if it does, I'll say so and use my free brain."
+          : ""));
     });
     var keyClear = document.querySelector("[data-key-clear]");
     if (keyClear) keyClear.addEventListener("click", function () {
-      saveOpenAiKey("");
+      var prov = provider(selectedProvider());
+      saveProviderKey(prov.id, "");
       if (keyInput) keyInput.value = "";
       refreshNotice();
-      bubble("assistant", "Key cleared from this browser. Back to my free brain.");
+      bubble("assistant", prov.label + " key cleared from this browser. Back to my free brain.");
     });
 
     renderAll();
@@ -353,7 +469,7 @@
     input.focus();
   }
 
-  var api = { localReply: localReply, apiUrl: apiUrl, askProxy: askProxy, askOpenAI: askOpenAI, askPollinations: askPollinations, askWithFallback: askWithFallback, noticeFor: noticeFor, openAiKey: openAiKey, saveOpenAiKey: saveOpenAiKey, maskKey: maskKey, SYSTEM_PROMPT: SYSTEM_PROMPT };
+  var api = { localReply: localReply, apiUrl: apiUrl, askProxy: askProxy, askProvider: askProvider, askOpenAI: askOpenAI, askNvidia: askNvidia, askGemini: askGemini, askPollinations: askPollinations, askWithFallback: askWithFallback, noticeFor: noticeFor, openAiKey: openAiKey, saveOpenAiKey: saveOpenAiKey, providerKey: providerKey, saveProviderKey: saveProviderKey, selectedProvider: selectedProvider, saveSelectedProvider: saveSelectedProvider, detectProvider: detectProvider, PROVIDERS: PROVIDERS, maskKey: maskKey, SYSTEM_PROMPT: SYSTEM_PROMPT };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") {
     window.XTTPixieChat = api;
