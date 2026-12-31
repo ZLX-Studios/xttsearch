@@ -1,8 +1,10 @@
 /* Pixie — the little AI-ish helper inside XTT Search.
    Honest by design: Pixie is NOT a big LLM and has no backend or API
-   keys. She reads DuckDuckGo Instant Answers + Wikipedia live in your
-   browser, plus a few local tricks (calculator, unit conversion,
-   dates, definitions), then rephrases what she found with sources. */
+   keys. She knows XTT's own products from a built-in knowledge base
+   (checked first, so Paper Clash is never confused with The Clash),
+   reads DuckDuckGo Instant Answers + Wikipedia live in your browser,
+   plus a few local tricks (calculator, unit conversion, dates,
+   definitions), then rephrases what she found with sources. */
 (function () {
   "use strict";
 
@@ -306,8 +308,282 @@
     return m ? m[1].trim().replace(/^["“]|["”]$/g, "") : null;
   }
 
+  /* ---------- built-in XTT knowledge base ----------
+     Checked before DuckDuckGo/Wikipedia (and before the local tricks),
+     so XTT's own products are never confused with similarly named
+     things out on the web — Paper Clash the game, not The Clash the
+     band. Matching is deliberately specific: "the clash", "paper" or
+     "pixie cut" do NOT trigger an XTT answer. */
+  function normalizeQuery(q) {
+    return " " + String(q || "").toLowerCase()
+      .replace(/['’]/g, "")
+      .replace(/[^a-z0-9.]+/g, " ")
+      .replace(/\s+/g, " ").trim() + " ";
+  }
+  function has(s, phrase) { return s.indexOf(" " + phrase + " ") !== -1; }
+  function hasAny(s, phrases) {
+    for (var i = 0; i < phrases.length; i++) if (has(s, phrases[i])) return true;
+    return false;
+  }
+
+  var XTT_KB = [
+    {
+      id: "paper-clash-lite",
+      match: function (s) {
+        return hasAny(s, ["paper clash lite", "paperclash lite"]) ||
+          (has(s, "paper clash") && hasAny(s, ["lite", "website download", "download from the website"]));
+      },
+      headline: "Paper Clash LITE — the website-download edition of Paper Clash",
+      text: "Paper Clash LITE is what you get when you download Paper Clash from the website " +
+        "(download.xtt.one) instead of through the XTT Launcher. It carries only the Venture " +
+        "resources it actually needs — real multiplayer, saving your account/progress, and " +
+        "updating — so it is much smaller than the full version. Same game, standard tier: " +
+        "claim territory, cut rival trails, do not crash into your own. When you are ready " +
+        "for the full-fat version, LITE updates into it through the XTT Launcher.",
+      sources: [
+        { label: "Download Paper Clash LITE", url: "https://download.xtt.one/" },
+        { label: "Play Paper Clash in the browser", url: "https://xtt.one/games/paper-clash/" }
+      ],
+      followups: ["what is Paper Clash", "Paper Clash LITE vs full", "what is XTT Launcher"]
+    },
+    {
+      id: "paper-clash",
+      match: function (s) { return hasAny(s, ["paper clash", "paperclash"]); },
+      headline: "Paper Clash — XTT's territory-claiming multiplayer game",
+      text: "Paper Clash is XTT's own game (not a band, whatever Wikipedia says): you steer a " +
+        "cube with a whole-screen joystick, loop out of your territory to claim new land, and " +
+        "cut other players' trails to eliminate them — crash into your own trail or a wall " +
+        "and you are done. It has real online multiplayer with real players (bots only fill " +
+        "empty slots and never fake-revive as themselves), local accounts, 3D graphics and " +
+        "absolutely no faces anywhere. Play free in the browser at xtt.one, grab Paper Clash " +
+        "LITE from the website, or get the full, much fancier APK through the XTT Launcher — " +
+        "the web version is deliberately the scruffier one.",
+      intents: [
+        { when: ["multiplayer", "online", "real players", "play with friends"],
+          text: "Yes, Paper Clash has real multiplayer: real players join the same arena over " +
+            "PeerJS, and bots only fill empty slots while the lobby is quiet. Bots never " +
+            "revive as themselves and nobody pretends a bot is a human — that honesty is " +
+            "kind of the whole point. Play at xtt.one/games/paper-clash/ or in the APK." },
+        { when: ["download", "install", "apk", "android", "get"],
+          text: "Two ways to download Paper Clash: Paper Clash LITE from download.xtt.one " +
+            "(small, only the resources needed for multiplayer, saving and updating), or the " +
+            "full version through the XTT Launcher, which is the fancy one. You can also " +
+            "just play in the browser at xtt.one/games/paper-clash/." },
+        { when: ["lite", "difference", "vs", "full version"],
+          text: "Paper Clash LITE is the website download: small, standard tier, with just the " +
+            "Venture resources needed for multiplayer, saving and updating. The full version " +
+            "comes through the XTT Launcher and is deliberately far better — richer graphics " +
+            "and extras the web and LITE versions do not get. LITE can update into full " +
+            "through the Launcher." },
+        { when: ["free", "price", "cost", "pay"],
+          text: "Paper Clash is free — XTT's rule is free forever. Browser, LITE and the full " +
+            "Launcher version all cost exactly nothing." }
+      ],
+      sources: [
+        { label: "Play Paper Clash", url: "https://xtt.one/games/paper-clash/" },
+        { label: "Download (LITE / Launcher)", url: "https://download.xtt.one/" },
+        { label: "XTTPLAY games", url: "https://xtt.one/play/" }
+      ],
+      followups: ["Paper Clash multiplayer", "Paper Clash LITE vs full", "download Paper Clash"]
+    },
+    {
+      id: "xtt-search",
+      match: function (s) {
+        return hasAny(s, ["xttsearch", "xtt search", "search.xtt.one", "search xtt one"]);
+      },
+      headline: "XTT Search — search without the sponsored nonsense",
+      text: "XTT Search (search.xtt.one) is XTT's search engine and very stylish new-tab " +
+        "page: frosted-glass search bar with a customizable glow, the white XTT logo in the " +
+        "top-left, and a pile of colorful background presets. Searches live at " +
+        "search.xtt.one/keyword:your+query, results have no sponsored links ever, and Pixie " +
+        "(that's me) answers at the top. It is based on the Google-style experience, minus " +
+        "the sponsored stuff.",
+      sources: [
+        { label: "XTT Search", url: "https://search.xtt.one/" },
+        { label: "Download XTT stuff", url: "https://download.xtt.one/" }
+      ],
+      followups: ["who is Pixie", "what is XTT", "what is Paper Clash"]
+    },
+    {
+      id: "pixie",
+      match: function (s) {
+        var t = s.trim();
+        return t === "pixie" || hasAny(s, ["who is pixie", "what is pixie", "pixie ai",
+          "pixie xtt", "xtt pixie", "pixie search", "about pixie"]) ||
+          (has(s, "pixie") && hasAny(s, ["xtt", "search", "ai", "answer", "answers"]));
+      },
+      headline: "Pixie — that's me, the tiny AI inside XTT Search",
+      text: "I'm Pixie, the little fairy who answers at the top of XTT Search, replacing the " +
+        "old Instant Answer card. Honest truth: I'm not a big LLM and I have no backend — " +
+        "I know XTT's own products by heart (ask me about Paper Clash), I do calculator, " +
+        "unit-conversion and date tricks locally, and for everything else I read " +
+        "DuckDuckGo and Wikipedia live in your browser and explain what I found, sources " +
+        "cited. Small wings, no sponsored nonsense.",
+      sources: [
+        { label: "XTT Search", url: "https://search.xtt.one/" },
+        { label: "xtt.one", url: "https://xtt.one/" }
+      ],
+      followups: ["what is XTT Search", "what is Paper Clash", "15% of 200"]
+    },
+    {
+      id: "xtt-launcher",
+      match: function (s) {
+        return hasAny(s, ["xtt launcher", "launcher xtt", "venture launcher"]) ||
+          (has(s, "launcher") && hasAny(s, ["xtt", "venture", "paper clash", "windows", "android"]));
+      },
+      headline: "XTT Launcher — home base for XTT apps and updates",
+      text: "The XTT Launcher is where XTT apps live: it downloads and updates them from " +
+        "inside the launcher (no browser trips), keeps everything current, and wears a " +
+        "black/white/XTT-Grey outfit with 25 editable background presets. It runs on " +
+        "Android and Windows (64-bit and 32-bit), and it is how you get the full version " +
+        "of Paper Clash. XTT apps need it, so install it once from download.xtt.one and " +
+        "it handles the rest.",
+      intents: [
+        { when: ["windows", "pc", "exe", "32 bit", "64 bit"],
+          text: "Yes, the XTT Launcher works on Windows — there is a 64-bit build and a " +
+            "32-bit build for older PCs, both at download.xtt.one. If Windows ever says " +
+            "“This app can't run on your PC”, grab the 32-bit one. SmartScreen may grumble " +
+            "because the app is unsigned: More info, then Run anyway." },
+        { when: ["download", "install", "get", "android"],
+          text: "Get the XTT Launcher from download.xtt.one — Android APK, or Windows " +
+            "64-bit/32-bit. Once it is in, downloads and updates for XTT apps happen " +
+            "inside the launcher itself." }
+      ],
+      sources: [
+        { label: "Download XTT Launcher", url: "https://download.xtt.one/" },
+        { label: "xtt.one", url: "https://xtt.one/" }
+      ],
+      followups: ["download XTT Launcher", "XTT Launcher on Windows", "what is Paper Clash"]
+    },
+    {
+      id: "xttchat",
+      match: function (s) { return hasAny(s, ["xttchat", "xtt chat", "chat.xtt.one"]); },
+      headline: "XTTCHAT — XTT's chat app",
+      text: "XTTCHAT is XTT's own chat, living at chat.xtt.one. It is one of the three big " +
+        "buttons on the xtt.one home page, next to direct57 and XTTCREATE. Free forever, " +
+        "like everything XTT.",
+      sources: [
+        { label: "Open XTTCHAT", url: "https://chat.xtt.one" },
+        { label: "About XTTCHAT", url: "https://xtt.one/about/chat" }
+      ],
+      followups: ["what is XTT", "what is direct57", "what is XTTCREATE"]
+    },
+    {
+      id: "xtt-docs",
+      match: function (s) {
+        return hasAny(s, ["xttdocs", "xtt docs", "docs.xtt.one", "xtt documentation"]);
+      },
+      headline: "XTT Docs — the black-and-white manual for everything XTT",
+      text: "XTT Docs (docs.xtt.one) is the documentation home for XTT: a slim #191919 top " +
+        "bar, sidebar, remembered light mode, optional menu music, and articles explaining " +
+        "things like direct57, XTTCHAT, XTTCREATE and XTTPLAY. Articles open in the " +
+        "stormy reader skin by default — direct:null if you want it plain white instead.",
+      sources: [
+        { label: "XTT Docs", url: "https://docs.xtt.one/index/" },
+        { label: "direct57 article", url: "https://docs.xtt.one/articles/?id=direct57/direct:stormy" }
+      ],
+      followups: ["what is direct57", "what is XTTCHAT", "what is XTT"]
+    },
+    {
+      id: "direct57",
+      match: function (s) { return hasAny(s, ["direct57", "direct 57", "xttdirect", "xtt direct"]); },
+      headline: "direct57 — XTT's internal redirect and provenance system",
+      text: "direct57 (XTTDIRECT) is XTT's internal redirect link system — the one exception " +
+        "to the free-forever rule, because it is plumbing, not a product. Links carry " +
+        "provenance tags like direct:play (from XTTPLAY), direct:sunset (from xtt.one, " +
+        "whose site name is Sunset), direct:docs and direct:venture, so XTT sites know " +
+        "where a visitor came from and can dress accordingly. A direct57 link with no " +
+        "target lands on the snowy NO TARGET page. The full story is in XTT Docs.",
+      sources: [
+        { label: "direct57 in XTT Docs", url: "https://docs.xtt.one/articles/?id=direct57/direct:stormy" },
+        { label: "xtt.one", url: "https://xtt.one/" }
+      ],
+      followups: ["what is XTT Docs", "what is XTT", "what is XTTCHAT"]
+    },
+    {
+      id: "xttcreate",
+      match: function (s) { return hasAny(s, ["xttcreate", "xtt create"]); },
+      headline: "XTTCREATE — XTT's coming-soon all-in-one creator tool",
+      text: "XTTCREATE is XTT's planned all-in-one creation tool — video, photo, 3D and even " +
+        "PCB editing in one place. It is one of the three buttons on the xtt.one home page " +
+        "and currently says COMING SOON at xtt.one/create, so the sparkles are still being " +
+        "installed.",
+      sources: [
+        { label: "XTTCREATE", url: "https://xtt.one/create" },
+        { label: "xtt.one", url: "https://xtt.one/" }
+      ],
+      followups: ["what is XTT", "what is XTTCHAT", "what is Paper Clash"]
+    },
+    {
+      id: "mngamez",
+      match: function (s) { return hasAny(s, ["mngamez", "mn gamez"]); },
+      headline: "MNGamez — the creator behind XTT",
+      text: "MNGamez is the person behind XTT: he built xtt.one and everything hanging off " +
+        "it, made the XTT logo in Canva in about fifteen minutes (three Montserrat text " +
+        "boxes and some lines), and releases music as MNGamez too. Find him on YouTube at " +
+        "@MNGamez (XTT has its own channel, @xtt57 — different things, do not mix them " +
+        "up) and on TikTok at @itz.mngamez.",
+      sources: [
+        { label: "MNGamez on YouTube", url: "https://youtube.com/@MNGamez" },
+        { label: "XTT on YouTube", url: "https://youtube.com/@xtt57" },
+        { label: "xtt.one", url: "https://xtt.one/" }
+      ],
+      followups: ["what is XTT", "what is Paper Clash", "what is XTTCHAT"]
+    },
+    {
+      id: "xtt",
+      match: function (s) {
+        return hasAny(s, ["xtt", "xtt.one", "xtt one", "xttplay", "xtt play", "sunset xtt"]);
+      },
+      headline: "XTT — free-forever apps, games and web stuff by MNGamez",
+      text: "XTT is MNGamez's corner of the internet, based at xtt.one (the site's name is " +
+        "Sunset). The home page is three buttons — XTTCHAT, direct57 and XTTCREATE — and " +
+        "around it orbit XTT Docs (docs.xtt.one), XTTPLAY games like Paper Clash, the XTT " +
+        "Launcher for Android and Windows, downloads at download.xtt.one, and XTT Search " +
+        "with me, Pixie, answering questions. The rule for all of it: free forever, no " +
+        "paywall nonsense.",
+      intents: [
+        { when: ["who made", "who created", "creator", "owner", "made xtt", "behind"],
+          text: "XTT is made by MNGamez — xtt.one, Paper Clash, XTTCHAT, the Launcher, " +
+            "Search, all of it. His YouTube is @MNGamez; XTT's own channel is @xtt57." },
+        { when: ["free", "price", "cost", "pay"],
+          text: "XTT is free forever — that is the house rule. Games, chat, launcher, " +
+            "search, all of it. The only exception is direct57, and that is internal " +
+            "plumbing, not something you buy." },
+        { when: ["games", "play", "xttplay"],
+          text: "XTTPLAY is XTT's free games shelf at xtt.one/play/ — Paper Clash is the " +
+            "star, alongside Scheduled Scrolling and community games. Free forever, " +
+            "obviously." }
+      ],
+      sources: [
+        { label: "xtt.one", url: "https://xtt.one/" },
+        { label: "XTTPLAY", url: "https://xtt.one/play/" },
+        { label: "Downloads", url: "https://download.xtt.one/" }
+      ],
+      followups: ["what is Paper Clash", "what is XTTCHAT", "who is MNGamez"]
+    }
+  ];
+
+  function xttAnswer(q) {
+    var s = normalizeQuery(q);
+    if (!s.trim()) return null;
+    for (var i = 0; i < XTT_KB.length; i++) {
+      var entry = XTT_KB[i];
+      if (!entry.match(s)) continue;
+      var text = entry.text;
+      if (entry.intents) {
+        for (var j = 0; j < entry.intents.length; j++) {
+          if (hasAny(s, entry.intents[j].when)) { text = entry.intents[j].text; break; }
+        }
+      }
+      return { kind: "xtt", id: entry.id, headline: entry.headline, text: text,
+               sources: entry.sources.slice(), followups: entry.followups.slice() };
+    }
+    return null;
+  }
+
   function localAnswer(q, now) {
-    return tryCalculator(q) || tryConversion(q) || tryDate(q, now);
+    return xttAnswer(q) || tryCalculator(q) || tryConversion(q) || tryDate(q, now);
   }
 
   /* ---------- compose Pixie's answer from live sources ---------- */
@@ -331,9 +607,12 @@
     var sources = [], followups = [], headline = "", body = "", kind = "answer";
 
     if (local) {
+      /* includes the built-in XTT knowledge base, which outranks
+         DuckDuckGo/Wikipedia for XTT's own products */
       kind = local.kind; headline = local.headline; body = local.text;
       followups = local.followups || [];
-      sources.push({ label: "Pixie's local " + (kind === "date" ? "calendar" : kind), url: "" });
+      if (local.sources && local.sources.length) sources = local.sources.slice();
+      else sources.push({ label: "Pixie's local " + (kind === "date" ? "calendar" : kind), url: "" });
     } else if (ddg && (ddg.Answer || "").trim()) {
       headline = ddg.Answer.trim();
       body = (ddg.AbstractText || "").trim();
@@ -370,7 +649,7 @@
       if (!body) body = wiki.extract.trim();
     }
 
-    body = firstSentences(body, 460);
+    body = firstSentences(body, kind === "xtt" ? 1200 : 460);
     var subject = topic || (ddg && ddg.Heading) || (wiki && wiki.title) || q;
     if (!followups.length) {
       followups = kind === "definition"
@@ -384,9 +663,10 @@
   }
 
   /* ---------- rendering ---------- */
-  var FINE_PRINT = "Pixie is not a big LLM — she reads sources live in your browser " +
-    "(DuckDuckGo + Wikipedia, plus her own calculator/calendar tricks). No API keys, " +
-    "no backend, nothing sent to XTT. Always check the sources for important stuff.";
+  var FINE_PRINT = "Pixie is not a big LLM — she knows XTT's own products by heart, " +
+    "reads other sources live in your browser (DuckDuckGo + Wikipedia, plus her own " +
+    "calculator/calendar tricks). No API keys, no backend, nothing sent to XTT. " +
+    "Always check the sources for important stuff.";
 
   function cardHtml(state) {
     /* state: "thinking" | composed answer object */
@@ -473,6 +753,7 @@
     avatarSvg: avatarSvg, evaluate: evaluate, tryCalculator: tryCalculator,
     tryConversion: tryConversion, tryDate: tryDate, parseDateText: parseDateText,
     definitionTopic: definitionTopic, localAnswer: localAnswer,
+    xttAnswer: xttAnswer, XTT_KB: XTT_KB,
     composeAnswer: composeAnswer, cardHtml: cardHtml, typeText: typeText,
     stopTyping: stopTyping, greetingFor: greetingFor, greetingHtml: greetingHtml,
     EXAMPLES: EXAMPLES, FINE_PRINT: FINE_PRINT, fmt: fmt
