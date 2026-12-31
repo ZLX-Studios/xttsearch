@@ -10,6 +10,17 @@ Free forever. **No sponsored results, ever.**
   YouTube @xtt57, xtt.one, plus your own), recent searches, an honest
   weather placeholder (not connected, so no invented forecast), and a
   greeting from **Pixie** (toggleable in Settings).
+- **Talk to Pixie** (`/pixie/`) — a real chat with Pixie: message bubbles,
+  typing, history saved in your browser. Her default brain is
+  [Pollinations](https://pollinations.ai)' free text API
+  (`POST https://text.pollinations.ai/openai`, OpenAI-compatible, **no key,
+  no signup**) with a Pixie/XTT system prompt. The free tier is rate-limited
+  per IP, so XTT/maths/conversion/date questions are answered instantly by
+  her local brain first, and rate-limits/errors fall back to it gracefully.
+  **Optional Muse upgrade:** deploy the tiny Cloudflare Worker in
+  `worker/` (holds a Meta Model API key as a secret — never in the site),
+  then paste its URL on the chat page or set `window.PIXIE_API_URL` in
+  `assets/js/pixie-config.js`. See `worker/README.md`. Not required.
 - **Results page** (`/keyword:…`, e.g. `search.xtt.one/keyword:paper+clash`) —
   XTT's own results page. Spaces are `+`; bangs work in the URL too
   (`/keyword:!yt+cats`). The legacy `/search/?q=…` form still works and
@@ -96,6 +107,10 @@ assets/js/common.js         settings, presets, bangs, suggestions, editor modal
 assets/js/pixie.js          Pixie: avatar, local tricks, answer composer, typing
 assets/js/newtab.js         clock, shortcuts, recent searches, Pixie greeting
 assets/js/search.js         Pixie + DuckDuckGo/Wikipedia results
+pixie/index.html            Talk to Pixie chat page
+assets/js/pixie-chat.js     chat UI, Pollinations brain, local fallback
+assets/js/pixie-config.js   brain config (free default, optional Muse proxy)
+worker/                     OPTIONAL Muse proxy (Cloudflare Worker)
 assets/img/xtt-logo-transparent.png   white XTT logo, transparent, small top-left
 ```
 
@@ -109,6 +124,7 @@ node --check assets/js/common.js
 node --check assets/js/newtab.js
 node --check assets/js/search.js
 node --check assets/js/pixie.js
+node --check assets/js/pixie-chat.js
 python3 -m http.server 8000
 # open http://localhost:8000/ and http://localhost:8000/search/?q=XTT
 # (plain http.server has no 404 routing; /keyword:XTT needs GitHub Pages
