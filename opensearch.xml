@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/">
+  <ShortName>XTT Search</ShortName>
+  <Description>XTT Search — no sponsored results. Free forever.</Description>
+  <InputEncoding>UTF-8</InputEncoding>
+  <Image width="64" height="64" type="image/png">https://search.xtt.one/assets/img/xtt-logo-transparent.png</Image>
+  <Url type="text/html" method="get" template="https://search.xtt.one/keyword:{searchTerms}"/>
+</OpenSearchDescription>

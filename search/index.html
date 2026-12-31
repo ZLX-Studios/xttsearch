@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#050505">
 <link rel="icon" type="image/png" href="/assets/img/xtt-logo-transparent.png">
 <link rel="stylesheet" href="/assets/css/main.css">
+<link rel="search" type="application/opensearchdescription+xml" title="XTT Search" href="/opensearch.xml">
 </head>
 <body data-wallpaper="violet-void">
 <header class="results-head">
@@ -16,7 +17,7 @@
       <img src="/assets/img/xtt-logo-transparent.png" alt="XTT">
       <span class="brand-word">SEARCH</span>
     </a>
-    <form class="search-wrap" data-search-form role="search" autocomplete="off">
+    <form class="search-wrap" data-search-form role="search" autocomplete="off" action="/search/" method="get">
       <div class="search-box">
         <span class="search-icon" aria-hidden="true">⌕</span>
         <input type="search" data-search-input name="q"

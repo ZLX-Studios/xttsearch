@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#050505">
 <link rel="icon" type="image/png" href="/assets/img/xtt-logo-transparent.png">
 <link rel="stylesheet" href="/assets/css/main.css">
+<link rel="search" type="application/opensearchdescription+xml" title="XTT Search" href="/opensearch.xml">
 </head>
 <body data-wallpaper="violet-void">
 <header class="topbar">
@@ -27,7 +28,7 @@
   <h1 class="greeting" data-greeting><span class="shine">Search anything.</span></h1>
   <p class="tagline"><strong>No sponsored results.</strong> Free forever.</p>
 
-  <form class="search-wrap" data-search-form role="search" autocomplete="off">
+  <form class="search-wrap" data-search-form role="search" autocomplete="off" action="/search/" method="get">
     <div class="search-box">
       <span class="search-icon" aria-hidden="true">⌕</span>
       <input type="search" data-search-input name="q" autofocus
@@ -39,7 +40,7 @@
     <ul class="suggestions" id="suggestions" data-suggestions role="listbox" aria-label="Search suggestions" hidden></ul>
   </form>
   <p class="search-hint">
-    Try <code>!g</code> Google Web (no sponsored) · <code>!yt</code> YouTube ·
+    Share searches as <code>search.xtt.one/keyword:your+query</code> · Try <code>!g</code> Google Web (no sponsored) · <code>!yt</code> YouTube ·
     <code>!w</code> Wikipedia · press <kbd>/</kbd> to search
   </p>
 
@@ -59,7 +60,7 @@
       <p>Instant answers come from DuckDuckGo, articles from Wikipedia, and
          suggestions from your own recent searches plus Wikipedia. Nothing is
          sent to XTT, and there are no sponsored results — ever.</p>
-      <a class="btn ghost" href="/search/?q=XTT">See an example search</a>
+      <a class="btn ghost" href="/keyword:XTT">See an example search</a>
     </section>
   </div>
 </main>

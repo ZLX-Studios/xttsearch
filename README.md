@@ -9,7 +9,14 @@ Free forever. **No sponsored results, ever.**
   with live suggestions, a shortcuts grid (XTTCHAT, Docs, Play, Download,
   YouTube @xtt57, xtt.one, plus your own), recent searches, and an honest
   weather placeholder (not connected, so no invented forecast).
-- **Results page** (`/search/?q=…`) — XTT's own results page:
+- **Results page** (`/keyword:…`, e.g. `search.xtt.one/keyword:paper+clash`) —
+  XTT's own results page. Spaces are `+`; bangs work in the URL too
+  (`/keyword:!yt+cats`). The legacy `/search/?q=…` form still works and
+  rewrites itself to the canonical `/keyword:…` URL in place. GitHub Pages
+  has no rewrites, so `404.html` routes `/keyword:…` to the results page,
+  which restores the exact keyword URL with `history.replaceState`.
+  `opensearch.xml` lets browsers add XTT Search as a search engine using
+  the same `keyword:{searchTerms}` template:
   - Instant answer / definition / abstract / facts from the
     [DuckDuckGo Instant Answer API](https://api.duckduckgo.com)
     (`format=json`, CORS-enabled),
@@ -50,7 +57,7 @@ Type a bang before your query, e.g. `!yt lofi` or `!g xtt.one`:
 | `!dl` | XTT Download |
 | `!xtt` | xtt.one |
 
-Bangs also work as direct links: `/search/?q=!yt+cats`.
+Bangs also work as direct links: `/keyword:!yt+cats`.
 
 ## Look editor
 
@@ -75,7 +82,8 @@ Nothing is sent to XTT.
 
 ```
 index.html                  new tab page
-search/index.html           results page (?q=)
+search/index.html           results page (canonical URL: /keyword:<query>)
+opensearch.xml              browser search-engine template keyword:{searchTerms}
 404.html
 CNAME                       search.xtt.one
 assets/css/main.css
@@ -96,7 +104,9 @@ node --check assets/js/newtab.js
 node --check assets/js/search.js
 python3 -m http.server 8000
 # open http://localhost:8000/ and http://localhost:8000/search/?q=XTT
+# (plain http.server has no 404 routing; /keyword:XTT needs GitHub Pages
+#  or any static host that serves 404.html for unknown paths)
 ```
 
-Note: absolute paths (`/assets/…`, `/search/`) assume serving from the domain
+Note: absolute paths (`/assets/…`, `/keyword:…`) assume serving from the domain
 root, which is how search.xtt.one will be hosted.

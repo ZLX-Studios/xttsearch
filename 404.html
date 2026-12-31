@@ -3,6 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+/* XTT Search keyword router. Canonical search URL:
+   search.xtt.one/keyword:SEARCHQUERY
+   GitHub Pages has no rewrites, so this 404 page is what serves
+   /keyword:... — parse the query and hand it to the results page,
+   which restores the exact /keyword:... URL via history.replaceState.
+   Parser mirrors parseKeywordPath in assets/js/common.js. */
+(function () {
+  var m = /^\/keyword(?::|%3a)([\s\S]*)$/i.exec(window.location.pathname || "");
+  if (!m) return; /* a real 404: show the page below */
+  var rest = m[1];
+  if (rest.length > 1 && rest.charAt(rest.length - 1) === "/") rest = rest.slice(0, -1);
+  var spaced = rest.replace(/\+/g, " ");
+  var q;
+  try { q = decodeURIComponent(spaced).trim(); } catch (e) { q = spaced.trim(); }
+  window.location.replace(q ? "/search/?q=" + encodeURIComponent(q) : "/");
+})();
+</script>
+
 <title>404 — XTT Search</title>
 <meta name="theme-color" content="#050505">
 <link rel="icon" type="image/png" href="/assets/img/xtt-logo-transparent.png">
