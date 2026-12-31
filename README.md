@@ -5,11 +5,9 @@ Free forever. **No sponsored results, ever.**
 
 ## What it is
 
-- **New tab page** (`/`) — clock and date, a glowing frosted-glass search bar
-  with live suggestions, a shortcuts grid (XTTCHAT, Docs, Play, Download,
-  YouTube @xtt57, xtt.one, plus your own), recent searches, an honest
-  weather placeholder (not connected, so no invented forecast), and a
-  greeting from **Pixie** (toggleable in Settings).
+- **New tab page** (`/`) — minimal: XTT logo, a glowing frosted-glass
+  search bar with live suggestions, a small two-star **Pixie** button
+  (to `/pixie/`), and a small settings gear. Plain background, no pattern.
 - **Talk to Pixie** (`/pixie/`) — a real chat with Pixie: message bubbles,
   typing, history saved in your browser. Her default brain is
   [Pollinations](https://pollinations.ai)' free text API
@@ -80,7 +78,8 @@ Bangs also work as direct links: `/keyword:!yt+cats`.
 
 ## Look editor
 
-Settings (gear icon) include **25 background presets** — Violet Void,
+Settings (gear icon) include **plain background presets** (5 solids +
+25 gradients, no patterns) — Solid Black/Grey/Violet/Navy/Plum, Violet Void,
 XTT Grey (#191919), Sunset, Aurora, Ocean, Mono, Neon Grape, Ultraviolet,
 Magenta Pulse, Cotton Candy, Peach Sorbet, Golden Hour, Solar Flare,
 Emerald City, Mint Fresh, Lagoon, Deep Sea, Arctic, Royal Blue, Indigo Night,
@@ -92,9 +91,8 @@ editor with live sliders:
 - wallpaper **blur**, **brightness**, **saturation**, and **vignette**
 
 The search bar is frosted glass (`backdrop-filter`) with a glow in your chosen
-color; shortcut tiles are colorful gradients. Everything persists in
-`localStorage` (`xttsearch.settings.v1`), along with recent searches
-(`xttsearch.history.v1`) and custom shortcuts (`xttsearch.shortcuts.v1`).
+color. Everything persists in `localStorage` (`xttsearch.settings.v1`),
+along with recent searches (`xttsearch.history.v1`).
 Nothing is sent to XTT.
 
 ## Files
@@ -108,7 +106,7 @@ CNAME                       search.xtt.one
 assets/css/main.css
 assets/js/common.js         settings, presets, bangs, suggestions, editor modal
 assets/js/pixie.js          Pixie: avatar, local tricks, answer composer, typing
-assets/js/newtab.js         clock, shortcuts, recent searches, Pixie greeting
+assets/js/newtab.js         minimal new tab: search bar + settings
 assets/js/search.js         Pixie + DuckDuckGo/Wikipedia results
 pixie/index.html            Talk to Pixie chat page
 assets/js/pixie-chat.js     chat UI, Pollinations brain, local fallback

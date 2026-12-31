@@ -29,9 +29,15 @@
   var GLOW_SWATCHES = ["#8b5cf6", "#ec4899", "#f97316", "#facc15", "#22c55e",
                        "#2dd4bf", "#38bdf8", "#6366f1", "#f43f5e", "#ffffff"];
 
-  /* 25 background presets, like the Launcher. colors: [glow A, glow B, base].
+  /* Plain background presets only: solids and gradients, no patterns.
+     colors: [glow A, glow B, base]; solid: one flat color.
      Bases stay dark so white text and the white XTT logo always read. */
   var WALLPAPERS = [
+    { id: "solid-black",  name: "Solid Black",  solid: "#050505" },
+    { id: "solid-grey",   name: "Solid XTT Grey", solid: "#191919" },
+    { id: "solid-violet", name: "Solid Violet", solid: "#1b0f33" },
+    { id: "solid-navy",   name: "Solid Navy",   solid: "#071426" },
+    { id: "solid-plum",   name: "Solid Plum",   solid: "#200a24" },
     { id: "violet-void",  name: "Violet Void",  colors: ["#7c3aed", "#8b5cf6", "#0a0614"] },
     { id: "xtt-grey",     name: "XTT Grey",     colors: ["#8b5cf6", "#3f3f46", "#191919"] },
     { id: "sunset",       name: "Sunset",       colors: ["#ec4899", "#f97316", "#160a1e"] },
@@ -71,7 +77,8 @@
     return "rgba(" + (v >> 16 & 255) + "," + (v >> 8 & 255) + "," + (v & 255) + "," + alpha + ")";
   }
   function wallpaperCss(w) {
-    var c = (w && w.colors) || WALLPAPERS[0].colors;
+    if (w && w.solid) return "linear-gradient(" + w.solid + "," + w.solid + ")";
+    var c = (w && w.colors) || WALLPAPERS[5].colors;
     return "radial-gradient(920px 540px at 16% -10%, " + hexToRgba(c[0], .55) + ", transparent 62%)," +
            "radial-gradient(840px 520px at 90% 112%, " + hexToRgba(c[1], .45) + ", transparent 62%)," +
            "radial-gradient(560px 380px at 62% 42%, " + hexToRgba(c[1], .20) + ", transparent 65%)," +
@@ -444,7 +451,7 @@
       '<div class="modal-head"><h2>Settings</h2>' +
       '<button type="button" class="icon-btn" data-close aria-label="Close settings">✕</button></div>' +
       '<div class="modal-body">' +
-      "<h3>Background — 25 presets</h3><div class=\"wp-grid\">" + wpRows + "</div>" +
+      "<h3>Background — plain solids &amp; gradients</h3><div class=\"wp-grid\">" + wpRows + "</div>" +
       "<h3>Look editor</h3>" +
       '<p class="modal-note">Everything updates live behind this panel and is saved in this browser.</p>' +
       '<div class="glow-row"><span><strong>Search-bar glow color</strong>' +
@@ -464,19 +471,8 @@
       toggle("suggestions", "Suggestions", "From your recent searches and Wikipedia. Nothing is sent to XTT.") +
       toggle("saveHistory", "Save recent searches", "Stored only in this browser.") +
       toggle("openInNewTab", "Open results in a new tab", "") +
-      "<h3>New tab page</h3>" +
-      toggle("clock24h", "24-hour clock", "") +
-      toggle("showSeconds", "Show seconds", "") +
-      toggle("shine", "Headline shine", "") +
-      toggle("pixieGreeting", "Pixie greeting", "Pixie says hi on the new tab page, with example questions.") +
       '<div class="setting-actions">' +
       '<button type="button" class="btn ghost" data-clear-history>Clear recent searches</button></div>' +
-      "<h3>Add a shortcut</h3>" +
-      '<div class="shortcut-form">' +
-      '<input type="text" data-sc-name placeholder="Name" maxlength="24" aria-label="Shortcut name">' +
-      '<input type="url" data-sc-url placeholder="https://example.com" aria-label="Shortcut URL">' +
-      '<button type="button" class="btn" data-sc-add>Add</button></div>' +
-      '<p class="form-note" data-sc-note></p>' +
       "<h3>Bang shortcuts</h3>" +
       '<p class="modal-note">Type a bang before your query, e.g. <code>!yt lofi</code> or ' +
       "<code>!g xtt.one</code>. Tap one to start typing it.</p>" +
@@ -547,20 +543,6 @@
       this.textContent = "Cleared";
       var btn = this;
       window.setTimeout(function () { btn.textContent = "Clear recent searches"; }, 1400);
-    });
-    wrap.querySelector("[data-sc-add]").addEventListener("click", function () {
-      var name = wrap.querySelector("[data-sc-name]").value.trim();
-      var url = wrap.querySelector("[data-sc-url]").value.trim();
-      var note = wrap.querySelector("[data-sc-note]");
-      if (url && !/^https?:\/\//i.test(url)) url = "https://" + url;
-      if (!name || !safeUrl(url)) { note.textContent = "Give it a name and a valid URL."; return; }
-      var list = getCustomShortcuts();
-      list.push({ name: name, url: url, mark: name.charAt(0).toUpperCase() });
-      saveCustomShortcuts(list);
-      note.textContent = "Added “" + name + "” to your shortcuts.";
-      wrap.querySelector("[data-sc-name]").value = "";
-      wrap.querySelector("[data-sc-url]").value = "";
-      document.dispatchEvent(new CustomEvent("xtt:shortcuts-changed"));
     });
     Array.prototype.forEach.call(wrap.querySelectorAll("[data-bang]"), function (btn) {
       btn.addEventListener("click", function () {

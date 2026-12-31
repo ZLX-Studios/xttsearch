@@ -3,81 +3,44 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>XTT Search — New Tab</title>
-<meta name="description" content="XTT Search: a stylish new tab page and honest search with no sponsored results. Free forever.">
+<title>XTT Search</title>
+<meta name="description" content="XTT Search: honest search with no sponsored results. Free forever.">
 <meta name="theme-color" content="#050505">
 <link rel="icon" type="image/png" href="/assets/img/xtt-logo-transparent.png">
-<link rel="stylesheet" href="/assets/css/main.css?v=7">
+<link rel="stylesheet" href="/assets/css/main.css?v=8">
 <link rel="search" type="application/opensearchdescription+xml" title="XTT Search" href="/opensearch.xml">
 </head>
-<body data-wallpaper="violet-void">
-<header class="topbar">
+<body class="minimal-newtab" data-wallpaper="violet-void">
+<header class="topbar minimal-topbar">
   <a class="brand" href="/" aria-label="XTT Search home">
     <img src="/assets/img/xtt-logo-transparent.png" alt="XTT">
-    <span class="brand-word">SEARCH</span>
   </a>
   <div class="top-actions">
-    <a class="icon-btn" href="https://xtt.one" aria-label="xtt.one" title="xtt.one">⌂</a>
-    <button type="button" class="icon-btn" data-open-settings aria-label="Settings and bang shortcuts" title="Settings">⚙</button>
+    <a class="pixie-stars-btn" href="/pixie/" aria-label="Talk to Pixie" title="Pixie">
+      <svg viewBox="0 0 36 24" width="30" height="20" aria-hidden="true" focusable="false">
+        <path d="M11 1l2.2 7.8L21 11l-7.8 2.2L11 21l-2.2-7.8L1 11l7.8-2.2z" fill="currentColor"/>
+        <path d="M27 6l1.5 5.5L34 13l-5.5 1.5L27 20l-1.5-5.5L20 13l5.5-1.5z" fill="currentColor" opacity=".65"/>
+      </svg>
+    </a>
+    <button type="button" class="icon-btn icon-btn-small" data-open-settings aria-label="Settings" title="Settings">⚙</button>
   </div>
 </header>
 
-<main class="newtab">
-  <p class="clock" data-clock aria-label="Current time">--:--</p>
-  <p class="date-line" data-date></p>
-  <h1 class="greeting" data-greeting><span class="shine">Search anything.</span></h1>
-  <p class="tagline"><strong>No sponsored results.</strong> Free forever.</p>
-
+<main class="newtab minimal-main">
   <form class="search-wrap" data-search-form role="search" autocomplete="off" action="/search/" method="get">
     <div class="search-box">
       <span class="search-icon" aria-hidden="true">⌕</span>
       <input type="search" data-search-input name="q" autofocus
-             placeholder="Search XTT, the web, Wikipedia…"
+             placeholder="Search"
              aria-label="Search" role="combobox" aria-expanded="false"
              aria-controls="suggestions" aria-autocomplete="list">
       <button type="submit" class="search-go">Search</button>
     </div>
     <ul class="suggestions" id="suggestions" data-suggestions role="listbox" aria-label="Search suggestions" hidden></ul>
   </form>
-  <p class="search-hint">
-    Share searches as <code>search.xtt.one/keyword:your+query</code> · Try <code>!g</code> Google Web (no sponsored) · <code>!yt</code> YouTube ·
-    <code>!w</code> Wikipedia · press <kbd>/</kbd> to search
-  </p>
-
-  <div class="recent" data-recent hidden aria-label="Recent searches"></div>
-
-  <div data-pixie-slot></div>
-  <a class="btn talk-pixie" href="/pixie/">Talk to Pixie</a>
-
-  <nav class="shortcuts" data-shortcuts aria-label="Shortcuts"></nav>
-
-  <div class="info-row">
-    <section class="info-card" aria-label="Weather">
-      <h2>Weather</h2>
-      <p>Not connected yet — so no forecast here. XTT Search would rather show
-         nothing than invent a temperature. Check the live forecast instead:</p>
-      <a class="btn ghost" href="https://www.google.com/search?q=weather&amp;udm=14" rel="noopener">Weather on Google Web ↗</a>
-    </section>
-    <section class="info-card" aria-label="How XTT Search works">
-      <h2>How this works</h2>
-      <p>Meet Pixie, our tiny AI: she reads DuckDuckGo and Wikipedia live,
-         crunches maths and dates herself, and answers with sources cited.
-         Chat with her at <a href="/pixie/">Talk to Pixie</a> — her Muse brain connects through a safe proxy; nothing is sent to XTT — and there are
-         no sponsored results, ever.</p>
-      <a class="btn ghost" href="/keyword:XTT">See an example search</a>
-    </section>
-  </div>
 </main>
 
-<footer class="footer">
-  XTT Search · Free forever · No sponsored results<br>
-  <a href="https://xtt.one">xtt.one</a> · <a href="https://chat.xtt.one">XTTCHAT</a> ·
-  <a href="https://docs.xtt.one/index/">Docs</a> · <a href="https://youtube.com/@xtt57">YouTube @xtt57</a>
-  <br><span>an XTT thing</span>
-</footer>
-
-<script src="/assets/js/common.js?v=7"></script>
-<script src="/assets/js/pixie.js?v=7"></script>
-<script src="/assets/js/newtab.js?v=7"></script>
+<script src="/assets/js/common.js?v=8"></script>
+<script src="/assets/js/newtab.js?v=8"></script>
 </body>
 </html>
