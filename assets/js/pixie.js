@@ -137,16 +137,30 @@
       c = expr.charAt(i);
       if (c === " " || c === "\t") { i++; continue; }
       if (/[0-9.]/.test(c)) {
-        var num = "";
+        var num = "", numStart = i;
         while (i < expr.length && /[0-9.]/.test(expr.charAt(i))) num += expr.charAt(i++);
         if ((num.match(/\./g) || []).length > 1) return null;
-        tokens.push({ t: "num", v: parseFloat(num) });
+        tokens.push({ t: "num", v: parseFloat(num), raw: num, start: numStart, end: i });
         continue;
       }
       if (/[a-z]/.test(c)) {
-        var word = "";
+        var word = "", wordStart = i;
         while (i < expr.length && /[a-z]/.test(expr.charAt(i))) word += expr.charAt(i++);
-        tokens.push({ t: "name", v: word });
+        /* "x" between operands is multiplication: 10x100, 10 x 100,
+           (2+3)x4, 4x(2+3). A lone/leading x stays a name (so it
+           fails as math), and 0x100 stays hex-looking, not 0 * 100. */
+        var prev = tokens[tokens.length - 1];
+        var rest = expr.slice(i).replace(/^\s+/, "");
+        var prevIsOperand = prev && (prev.t === "num" || prev.t === ")" || prev.t === "!" ||
+          (prev.t === "name" && /^(pi|e|tau)$/.test(prev.v)));
+        var nextIsOperand = /^[\d(.\-+]/.test(rest) ||
+          /^(pi|tau|e|sqrt|abs|sin|cos|tan|log|ln|round|floor|ceil)\b/.test(rest);
+        var hexLike = prev && prev.t === "num" && prev.raw === "0" && prev.end === wordStart;
+        if (word === "x" && prevIsOperand && nextIsOperand && !hexLike) {
+          tokens.push({ t: "*" });
+        } else {
+          tokens.push({ t: "name", v: word });
+        }
         continue;
       }
       if ("+-*/%^()!".indexOf(c) !== -1) { tokens.push({ t: c }); i++; continue; }
@@ -250,8 +264,11 @@
       }
       return null;
     }
-    /* only treat as math if it actually looks like math */
-    if (!/\d/.test(expr) || !/[+\-*/%^!()]|\b(sqrt|times|plus|minus|divided|squared|cubed)\b/i.test(expr)) return null;
+    /* only treat as math if it actually looks like math — including
+       x/× multiplication between numbers (10x100, 10 x 100, 10×100) */
+    var xMultiply = /(?:\d|\))\s*[x×]\s*(?:[\d(.\-+]|pi\b|tau\b)/i.test(expr) &&
+      !/(?:^|[^\d.])0x[\da-f]/i.test(expr);
+    if (!/\d/.test(expr) || (!/[+\-*/%^!()×]|\b(sqrt|times|plus|minus|divided|squared|cubed)\b/i.test(expr) && !xMultiply)) return null;
     if (/[a-z]{3,}/i.test(expr.replace(/\b(sqrt|abs|sin|cos|tan|log|ln|round|floor|ceil|times|plus|minus|divided by|squared|cubed|pi|tau)\b/gi, ""))) return null;
     var v = evaluate(expr);
     if (v === null) return null;
