@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XTT Search</title>
+<meta name="description" content="XTT Search results: instant answers and Wikipedia, with no sponsored results. Free forever.">
+<meta name="theme-color" content="#050505">
+<link rel="icon" type="image/png" href="/assets/img/xtt-logo-transparent.png">
+<link rel="stylesheet" href="/assets/css/main.css">
+</head>
+<body data-wallpaper="violet-void">
+<header class="results-head">
+  <div class="results-head-row">
+    <a class="brand" href="/" aria-label="XTT Search home">
+      <img src="/assets/img/xtt-logo-transparent.png" alt="XTT">
+      <span class="brand-word">SEARCH</span>
+    </a>
+    <form class="search-wrap" data-search-form role="search" autocomplete="off">
+      <div class="search-box">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <input type="search" data-search-input name="q"
+               placeholder="Search again…"
+               aria-label="Search" role="combobox" aria-expanded="false"
+               aria-controls="suggestions" aria-autocomplete="list">
+        <button type="submit" class="search-go">Search</button>
+      </div>
+      <ul class="suggestions" id="suggestions" data-suggestions role="listbox" aria-label="Search suggestions" hidden></ul>
+    </form>
+    <button type="button" class="icon-btn" data-open-settings aria-label="Settings and bang shortcuts" title="Settings">⚙</button>
+  </div>
+</header>
+
+<main class="results-main" data-results aria-live="polite">
+  <noscript>
+    <div class="card empty-card">
+      <h3>JavaScript is off</h3>
+      <p>XTT Search needs JavaScript to fetch instant answers and Wikipedia results.
+         You can still search the full web:</p>
+      <p style="margin-top:16px">
+        <a class="btn" href="https://www.google.com/search?udm=14">Google Web (no sponsored) ↗</a>
+      </p>
+    </div>
+  </noscript>
+</main>
+
+<footer class="footer">
+  XTT Search · Free forever · No sponsored results · Google is linked (Web tab), never scraped<br>
+  <a href="/">New tab</a> · <a href="https://xtt.one">xtt.one</a> ·
+  <a href="https://chat.xtt.one">XTTCHAT</a> · <a href="https://docs.xtt.one/index/">Docs</a>
+  <br><span>an XTT thing</span>
+</footer>
+
+<script src="/assets/js/common.js"></script>
+<script src="/assets/js/search.js"></script>
+</body>
+</html>
