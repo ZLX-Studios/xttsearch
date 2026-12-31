@@ -6,7 +6,7 @@
    first, Quota/rate-limit errors show a clear notice, then try the free
    Pollinations brain; local is only the last resort.
    Optional upgrade — bring your own key: the visitor picks a
-   provider (OpenAI / NVIDIA Build / Google Gemini) and pastes their
+   provider (OpenAI / NVIDIA Build / Google Gemini / xAI Grok) and pastes their
    own key on /pixie/; it lives only in their browser's localStorage
    and is sent only to that provider's API host. NVIDIA Build may
    block direct browser (CORS) calls — that failure is shown clearly
@@ -41,6 +41,15 @@
       prefix: "nvapi-", placeholder: "nvapi-…",
       quotaHint: "check your credits/limits at build.nvidia.com"
     },
+    xai: {
+      id: "xai", label: "xAI Grok", brain: "Grok brain",
+      endpoint: "https://api.x.ai/v1/chat/completions",
+      host: "api.x.ai", modelVar: "PIXIE_XAI_MODEL",
+      defaultModel: "grok-4-fast",
+      keyStorage: "xttsearch.pixieXaiKey.v1",
+      prefix: "xai-", placeholder: "xai-…",
+      quotaHint: "check your credits/limits at console.x.ai"
+    },
     gemini: {
       id: "gemini", label: "Google Gemini", brain: "Gemini brain",
       endpoint: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
@@ -54,6 +63,7 @@
   function provider(id) { return PROVIDERS[id] || PROVIDERS.openai; }
   function detectProvider(key) {
     key = String(key || "");
+    if (/^xai-/.test(key)) return "xai";
     if (/^nvapi-/.test(key)) return "nvidia";
     if (/^(AQ\.|AIza)/.test(key)) return "gemini";
     if (/^sk-/.test(key)) return "openai";
@@ -110,7 +120,7 @@
     [/bye|goodbye/i, "Bye! I'll be here, hovering."],
     [/joke/i, "Why did the search engine break up with the sponsored result? It was tired of being sold a relationship. …I'll stick to maths."],
     [/love you/i, "Aww. I love you too, in a strictly platonic fairy way."],
-    [/dumb|stupid|useless/i, "Rude. Accurate about my current brain size, but rude. Bring your own API key (OpenAI, NVIDIA or Gemini) and I'll be devastatingly smart."]
+    [/dumb|stupid|useless/i, "Rude. Accurate about my current brain size, but rude. Bring your own API key (OpenAI, NVIDIA, Gemini or Grok) and I'll be devastatingly smart."]
   ];
   function localReply(text) {
     var P = (typeof window !== "undefined" && window.XTTPixie) ||
@@ -213,6 +223,7 @@
   function askOpenAI(history, key) { return askProvider(history, "openai", key); }
   function askNvidia(history, key) { return askProvider(history, "nvidia", key); }
   function askGemini(history, key) { return askProvider(history, "gemini", key); }
+  function askXai(history, key) { return askProvider(history, "xai", key); }
 
   function askPollinations(history) {
     var url = (typeof window !== "undefined" && window.PIXIE_POLLINATIONS_URL) ||
@@ -322,7 +333,7 @@
         notice.innerHTML = "Pixie is running on her <strong>free brain</strong> (Pollinations, no key needed) " +
           "plus her local XTT/maths tricks. Free brain is rate-limited, so she may " +
           "occasionally fall back to local answers. Bring your own key below " +
-          "(NVIDIA Build / Gemini / OpenAI) for a bigger brain.";
+          "(NVIDIA Build / Gemini / Grok / OpenAI) for a bigger brain.";
       }
       if (keyStatus) {
         var saved = Object.keys(PROVIDERS).filter(function (id) { return providerKey(id); })
@@ -435,8 +446,8 @@
       }
       var detected = detectProvider(v);
       if (!detected) {
-        bubble("assistant", "That doesn't look like an OpenAI (sk-), NVIDIA (nvapi-) or " +
-          "Gemini (AQ. or AIza) key. Nothing saved.");
+        bubble("assistant", "That doesn't look like an OpenAI (sk-), NVIDIA (nvapi-), " +
+          "Gemini (AQ. or AIza) or Grok (xai-) key. Nothing saved.");
         return;
       }
       if (detected !== provId) {
@@ -469,7 +480,7 @@
     input.focus();
   }
 
-  var api = { localReply: localReply, apiUrl: apiUrl, askProxy: askProxy, askProvider: askProvider, askOpenAI: askOpenAI, askNvidia: askNvidia, askGemini: askGemini, askPollinations: askPollinations, askWithFallback: askWithFallback, noticeFor: noticeFor, openAiKey: openAiKey, saveOpenAiKey: saveOpenAiKey, providerKey: providerKey, saveProviderKey: saveProviderKey, selectedProvider: selectedProvider, saveSelectedProvider: saveSelectedProvider, detectProvider: detectProvider, PROVIDERS: PROVIDERS, maskKey: maskKey, SYSTEM_PROMPT: SYSTEM_PROMPT };
+  var api = { localReply: localReply, apiUrl: apiUrl, askProxy: askProxy, askProvider: askProvider, askOpenAI: askOpenAI, askNvidia: askNvidia, askGemini: askGemini, askXai: askXai, askPollinations: askPollinations, askWithFallback: askWithFallback, noticeFor: noticeFor, openAiKey: openAiKey, saveOpenAiKey: saveOpenAiKey, providerKey: providerKey, saveProviderKey: saveProviderKey, selectedProvider: selectedProvider, saveSelectedProvider: saveSelectedProvider, detectProvider: detectProvider, PROVIDERS: PROVIDERS, maskKey: maskKey, SYSTEM_PROMPT: SYSTEM_PROMPT };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") {
     window.XTTPixieChat = api;
