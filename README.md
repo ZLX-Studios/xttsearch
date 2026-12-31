@@ -7,8 +7,9 @@ Free forever. **No sponsored results, ever.**
 
 - **New tab page** (`/`) — clock and date, a glowing frosted-glass search bar
   with live suggestions, a shortcuts grid (XTTCHAT, Docs, Play, Download,
-  YouTube @xtt57, xtt.one, plus your own), recent searches, and an honest
-  weather placeholder (not connected, so no invented forecast).
+  YouTube @xtt57, xtt.one, plus your own), recent searches, an honest
+  weather placeholder (not connected, so no invented forecast), and a
+  greeting from **Pixie** (toggleable in Settings).
 - **Results page** (`/keyword:…`, e.g. `search.xtt.one/keyword:paper+clash`) —
   XTT's own results page. Spaces are `+`; bangs work in the URL too
   (`/keyword:!yt+cats`). The legacy `/search/?q=…` form still works and
@@ -17,12 +18,16 @@ Free forever. **No sponsored results, ever.**
   which restores the exact keyword URL with `history.replaceState`.
   `opensearch.xml` lets browsers add XTT Search as a search engine using
   the same `keyword:{searchTerms}` template:
-  - Instant answer / definition / abstract / facts from the
+  - **Pixie**, XTT Search's tiny AI, replaces the old Instant Answer card.
+    She is not a big LLM and has no backend or API keys: she reads the
     [DuckDuckGo Instant Answer API](https://api.duckduckgo.com)
-    (`format=json`, CORS-enabled),
+    (`format=json`, CORS-enabled) and the Wikipedia API live in your
+    browser, adds her own calculator / unit-conversion / date /
+    definition tricks, then answers playfully with a typing animation,
+    **sources cited**, and follow-up question chips. Quick facts,
+    official-site and related-topic cards still come from DuckDuckGo,
   - article results from the Wikipedia API (`origin=*` for CORS),
-  - related topics from DuckDuckGo,
-  - filter chips: All / Instant answer / Wikipedia / Related,
+  - filter chips: All / Pixie / Wikipedia / Related,
   - a "More on the web" card linking out to full search engines.
 
 ## No sponsored, honestly
@@ -30,8 +35,8 @@ Free forever. **No sponsored results, ever.**
 Google is **never scraped**. The Google link opens Google's plain **Web tab**
 (`https://www.google.com/search?q=…&udm=14`) — the web-results view without
 the sponsored blocks of the default tab. Everything XTT Search renders itself
-comes from the DuckDuckGo and Wikipedia APIs above. If DuckDuckGo has no
-instant answer for a query, the page says so instead of faking results.
+comes from the DuckDuckGo and Wikipedia APIs above. If Pixie's sources come
+up empty for a query, she says so instead of faking an answer.
 
 ## Bang shortcuts
 
@@ -88,8 +93,9 @@ opensearch.xml              browser search-engine template keyword:{searchTerms}
 CNAME                       search.xtt.one
 assets/css/main.css
 assets/js/common.js         settings, presets, bangs, suggestions, editor modal
-assets/js/newtab.js         clock, shortcuts, recent searches
-assets/js/search.js         DuckDuckGo + Wikipedia results
+assets/js/pixie.js          Pixie: avatar, local tricks, answer composer, typing
+assets/js/newtab.js         clock, shortcuts, recent searches, Pixie greeting
+assets/js/search.js         Pixie + DuckDuckGo/Wikipedia results
 assets/img/xtt-logo-transparent.png   white XTT logo, transparent, small top-left
 ```
 
@@ -102,6 +108,7 @@ Plain static site — GitHub Pages ready (custom domain via `CNAME`,
 node --check assets/js/common.js
 node --check assets/js/newtab.js
 node --check assets/js/search.js
+node --check assets/js/pixie.js
 python3 -m http.server 8000
 # open http://localhost:8000/ and http://localhost:8000/search/?q=XTT
 # (plain http.server has no 404 routing; /keyword:XTT needs GitHub Pages

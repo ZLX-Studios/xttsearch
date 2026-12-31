@@ -2,6 +2,7 @@
 (function () {
   "use strict";
   var X = window.XTTSearch;
+  var Pixie = window.XTTPixie;
   var settings = X.loadSettings();
   X.applySettings(settings);
 
@@ -85,10 +86,25 @@
   renderRecent();
   document.addEventListener("xtt:history-cleared", renderRecent);
 
+  /* Pixie greeting (toggle in Settings -> New tab page) */
+  var pixieEl = document.querySelector("[data-pixie-slot]");
+  function renderPixieGreeting() {
+    if (!pixieEl) return;
+    if (!settings.pixieGreeting) { pixieEl.innerHTML = ""; pixieEl.hidden = true; return; }
+    pixieEl.hidden = false;
+    pixieEl.innerHTML = Pixie.greetingHtml(new Date());
+    Array.prototype.forEach.call(pixieEl.querySelectorAll("[data-pixie-example]"), function (btn) {
+      btn.addEventListener("click", function () {
+        X.submitQuery(btn.getAttribute("data-pixie-example"), settings);
+      });
+    });
+  }
+  renderPixieGreeting();
+
   document.querySelector("[data-open-settings]").addEventListener("click", function () {
-    X.openModal(settings, function (s) { settings = s; tick(); renderRecent(); });
+    X.openModal(settings, function (s) { settings = s; tick(); renderRecent(); renderPixieGreeting(); });
   });
   if (window.location.hash === "#settings") {
-    X.openModal(settings, function (s) { settings = s; tick(); renderRecent(); });
+    X.openModal(settings, function (s) { settings = s; tick(); renderRecent(); renderPixieGreeting(); });
   }
 })();

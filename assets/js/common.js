@@ -22,7 +22,8 @@
     suggestions: true,
     saveHistory: true,
     openInNewTab: false,
-    shine: true
+    shine: true,
+    pixieGreeting: true
   };
 
   var GLOW_SWATCHES = ["#8b5cf6", "#ec4899", "#f97316", "#facc15", "#22c55e",
@@ -467,6 +468,7 @@
       toggle("clock24h", "24-hour clock", "") +
       toggle("showSeconds", "Show seconds", "") +
       toggle("shine", "Headline shine", "") +
+      toggle("pixieGreeting", "Pixie greeting", "Pixie says hi on the new tab page, with example questions.") +
       '<div class="setting-actions">' +
       '<button type="button" class="btn ghost" data-clear-history>Clear recent searches</button></div>' +
       "<h3>Add a shortcut</h3>" +
