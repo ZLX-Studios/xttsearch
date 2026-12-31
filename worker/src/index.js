@@ -1,8 +1,8 @@
-/* Pixie proxy — OPTIONAL Muse upgrade for Pixie chat.
+/* Pixie proxy — OPTIONAL ChatGPT (OpenAI) upgrade for Pixie chat.
    Pixie works out of the box on Pollinations' free no-key API;
-   deploy this only if you want her brain to be Muse instead.
-   Holds META_API_KEY as a Worker secret (never in the website),
-   calls the Meta Model API (OpenAI-compatible), CORS locked to
+   deploy this only if you want her brain to be ChatGPT instead.
+   Holds OPENAI_API_KEY as a Worker secret (never in the website),
+   calls the OpenAI API, CORS locked to
    search.xtt.one, simple per-IP rate limit. */
 
 const SYSTEM_PROMPT =
@@ -65,8 +65,8 @@ export default {
     if (request.method !== "POST" || url.pathname !== "/chat") {
       return json({ error: "POST /chat only." }, 404, origin);
     }
-    if (!env.META_API_KEY) {
-      return json({ error: "Pixie proxy has no META_API_KEY secret yet." }, 500, origin);
+    if (!env.OPENAI_API_KEY) {
+      return json({ error: "Pixie proxy has no OPENAI_API_KEY secret yet." }, 500, origin);
     }
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
     if (rateLimited(ip)) {
@@ -87,34 +87,33 @@ export default {
       return json({ error: "Send at least one user message." }, 400, origin);
     }
 
-    /* Meta Model API: OpenAI-compatible Chat Completions.
-       Base https://api.meta.ai/v1, models muse-spark-1.3 (fast/cheap,
-       Pixie's default) or muse-wonder-1.0 (frontier, pricier).
-       Override with env vars META_API_BASE / PIXIE_MODEL. */
-    const base = (env.META_API_BASE || "https://api.meta.ai/v1").replace(/\/+$/, "");
-    const model = env.PIXIE_MODEL || "muse-spark-1.3";
+    /* OpenAI Chat Completions (the API behind ChatGPT).
+       Base https://api.openai.com/v1, model gpt-4o-mini by default
+       (fast/cheap). Override with env vars OPENAI_API_BASE / PIXIE_MODEL. */
+    const base = (env.OPENAI_API_BASE || "https://api.openai.com/v1").replace(/\/+$/, "");
+    const model = env.PIXIE_MODEL || "gpt-4o-mini";
     let upstream;
     try {
       upstream = await fetch(base + "/chat/completions", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "Authorization": "Bearer " + env.META_API_KEY,
+          "Authorization": "Bearer " + env.OPENAI_API_KEY,
         },
         body: JSON.stringify({
           model,
-          reasoning_effort: env.PIXIE_REASONING || "low",
+          temperature: 0.8,
           max_tokens: 600,
           messages: [{ role: "system", content: SYSTEM_PROMPT }, ...messages],
         }),
       });
     } catch {
-      return json({ error: "Couldn't reach Pixie's Muse brain." }, 502, origin);
+      return json({ error: "Couldn't reach Pixie's ChatGPT brain." }, 502, origin);
     }
     const data = await upstream.json().catch(() => ({}));
     const reply = data?.choices?.[0]?.message?.content;
     if (!upstream.ok || !reply) {
-      return json({ error: "Pixie's Muse brain said " + upstream.status + "." }, 502, origin);
+      return json({ error: "Pixie's ChatGPT brain said " + upstream.status + "." }, 502, origin);
     }
     return json({ reply: String(reply).trim(), model }, 200, origin);
   },

@@ -4,8 +4,8 @@
    Pixie's system prompt. Free tier is rate-limited per IP, so XTT /
    maths / date questions are answered instantly by her local brain
    first, and any rate-limit/error falls back to it gracefully.
-   Optional upgrade: a Muse proxy Worker URL (window.PIXIE_API_URL
-   or pasted on the chat page) — the Worker holds the Meta API key
+   Optional upgrade: a ChatGPT proxy Worker URL (window.PIXIE_API_URL
+   or pasted on the chat page) — the Worker holds the OpenAI API key
    as a secret; the key is NEVER in this file. */
 (function () {
   "use strict";
@@ -29,13 +29,13 @@
   /* ---------- local brain fallback ---------- */
   var SMALL_TALK = [
     [/^(hi|hello|hey|yo|hiya|sup)\b/i, "Hey hey! Tiny fairy, big opinions. Ask me maths, dates, meanings — or anything about XTT."],
-    [/how are you/i, "Sparkly, thanks for asking. Slightly underpowered until my Muse brain gets connected, but sparkly."],
+    [/how are you/i, "Sparkly, thanks for asking. Slightly underpowered until my ChatGPT brain gets connected, but sparkly."],
     [/who are you|your name/i, "I'm Pixie, XTT Search's tiny AI fairy. I know XTT's products by heart and I crunch numbers like a champ."],
     [/thank/i, "Anytime! That's what the sparkles are for."],
     [/bye|goodbye/i, "Bye! I'll be here, hovering."],
     [/joke/i, "Why did the search engine break up with the sponsored result? It was tired of being sold a relationship. …I'll stick to maths."],
     [/love you/i, "Aww. I love you too, in a strictly platonic fairy way."],
-    [/dumb|stupid|useless/i, "Rude. Accurate about my current brain size, but rude. Connect my Muse brain and I'll be devastatingly smart."]
+    [/dumb|stupid|useless/i, "Rude. Accurate about my current brain size, but rude. Connect my ChatGPT brain and I'll be devastatingly smart."]
   ];
   function localReply(text) {
     var P = (typeof window !== "undefined" && window.XTTPixie) ||
@@ -126,11 +126,11 @@
     function refreshNotice() {
       var url = apiUrl();
       notice.innerHTML = url
-        ? "Pixie's Muse brain is connected via <code>" + esc(url) + "</code>. " +
+        ? "Pixie's ChatGPT brain is connected via <code>" + esc(url) + "</code>. " +
           "Messages go to that proxy; history stays in your browser."
         : "Pixie is running on her <strong>free brain</strong> (Pollinations, no key needed) " +
           "plus her local XTT/maths tricks. Free brain is rate-limited, so she may " +
-          "occasionally fall back to local answers. Muse upgrade is optional, below.";
+          "occasionally fall back to local answers. ChatGPT upgrade is optional, below.";
       if (apiInput && document.activeElement !== apiInput) {
         var saved = "";
         try { saved = localStorage.getItem(API_KEY) || ""; } catch (e) {}
@@ -187,7 +187,7 @@
         setTimeout(function () { done(localReply(text)); }, 350);
       } else if (url) {
         askProxy(url, history).then(done).catch(function (err) {
-          done("Ouch, my Muse brain didn't answer (" + err.message + "). " +
+          done("Ouch, my ChatGPT brain didn't answer (" + err.message + "). " +
                "Falling back to my tiny local brain: " + localReply(text));
         });
       } else {

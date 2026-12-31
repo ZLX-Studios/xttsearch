@@ -15,13 +15,14 @@ Free forever. **No sponsored results, ever.**
   no signup**) with a Pixie/XTT system prompt. The free tier is rate-limited
   per IP, so XTT/maths/conversion/date questions are answered instantly by
   her local brain first, and rate-limits/errors fall back to it gracefully.
-  **Optional Muse upgrade:** deploy the tiny Cloudflare Worker in
-  `worker/` (holds a Meta Model API key as a secret — never in the site),
+  **Optional ChatGPT upgrade:** deploy the tiny Cloudflare Worker in
+  `worker/` (holds an OpenAI API key as a secret — never in the site;
+  get one at platform.openai.com/api-keys, deploy to workers.dev),
   then paste its URL on the chat page or set `window.PIXIE_API_URL` in
   `assets/js/pixie-config.js`. See `worker/README.md`. Not required.
 - **Pixie Legacy** (`/pixielegacy/`) — the OG Pixie, preserved as-is:
   same chat, tiny local brain only (frozen snapshot), no Pollinations,
-  no Muse, nothing leaves the browser.
+  no external brain, nothing leaves the browser.
 - **Results page** (`/keyword:…`, e.g. `search.xtt.one/keyword:paper+clash`) —
   XTT's own results page. Spaces are `+`; bangs work in the URL too
   (`/keyword:!yt+cats`). The legacy `/search/?q=…` form still works and
@@ -110,11 +111,11 @@ assets/js/newtab.js         minimal new tab: search bar + settings
 assets/js/search.js         Pixie + DuckDuckGo/Wikipedia results
 pixie/index.html            Talk to Pixie chat page
 assets/js/pixie-chat.js     chat UI, Pollinations brain, local fallback
-assets/js/pixie-config.js   brain config (free default, optional Muse proxy)
+assets/js/pixie-config.js   brain config (free default, optional ChatGPT proxy)
 pixielegacy/index.html      Pixie Legacy chat page (OG Pixie, preserved)
 assets/js/pixie-legacy.js   frozen OG local brain snapshot
 assets/js/pixie-legacy-chat.js  legacy chat UI, local brain only
-worker/                     OPTIONAL Muse proxy (Cloudflare Worker)
+worker/                     OPTIONAL ChatGPT proxy (Cloudflare Worker, workers.dev)
 assets/img/xtt-logo-transparent.png   white XTT logo, transparent, small top-left
 ```
 
