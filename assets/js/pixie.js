@@ -380,6 +380,8 @@
      "pixie cut" do NOT trigger an XTT answer. */
   function normalizeQuery(q) {
     return " " + String(q || "").toLowerCase()
+      .replace(/\b([a-z])\.([a-z])\.([a-z])\b/g, "$1 $2 $3")
+      .replace(/\b([a-z])\.([a-z])\b/g, "$1 $2")
       .replace(/['’]/g, "")
       .replace(/[^a-z0-9.]+/g, " ")
       .replace(/\s+/g, " ").trim() + " ";
@@ -453,7 +455,7 @@
     {
       id: "xtt-search",
       match: function (s) {
-        return hasAny(s, ["xttsearch", "xtt search", "search.xtt.one", "search xtt one"]);
+        return hasAny(s, ["xttsearch", "xtt search", "search.xtt.one", "search xtt one", "search xtt"]);
       },
       headline: "XTT Search — search without the sponsored nonsense",
       text: "XTT Search (search.xtt.one) is XTT's search engine and very stylish new-tab " +
@@ -521,7 +523,7 @@
     },
     {
       id: "xttchat",
-      match: function (s) { return hasAny(s, ["xttchat", "xtt chat", "chat.xtt.one"]); },
+      match: function (s) { return hasAny(s, ["xttchat", "xtt chat", "chat.xtt.one", "chat xtt one", "chat xtt"]); },
       headline: "XTTCHAT — XTT's chat app",
       text: "XTTCHAT is XTT's own chat, living at chat.xtt.one. It is one of the three big " +
         "buttons on the xtt.one home page, next to direct57 and XTTCREATE. Free forever, " +
@@ -535,7 +537,7 @@
     {
       id: "xtt-docs",
       match: function (s) {
-        return hasAny(s, ["xttdocs", "xtt docs", "docs.xtt.one", "xtt documentation"]);
+        return hasAny(s, ["xttdocs", "xtt docs", "docs.xtt.one", "docs xtt one", "docs xtt", "xtt documentation", "documentation xtt"]);
       },
       headline: "XTT Docs — the black-and-white manual for everything XTT",
       text: "XTT Docs (docs.xtt.one) is the documentation home for XTT: a slim #191919 top " +
@@ -550,7 +552,7 @@
     },
     {
       id: "direct57",
-      match: function (s) { return hasAny(s, ["direct57", "direct 57", "xttdirect", "xtt direct"]); },
+      match: function (s) { return hasAny(s, ["direct57", "direct 57", "xttdirect", "xtt direct", "direct57 xtt"]); },
       headline: "direct57 — XTT's internal redirect and provenance system",
       text: "direct57 (XTTDIRECT) is XTT's internal redirect link system — the one exception " +
         "to the free-forever rule, because it is plumbing, not a product. Links carry " +
@@ -566,7 +568,7 @@
     },
     {
       id: "xttcreate",
-      match: function (s) { return hasAny(s, ["xttcreate", "xtt create"]); },
+      match: function (s) { return hasAny(s, ["xttcreate", "xtt create", "create xtt"]); },
       headline: "XTTCREATE — XTT's coming-soon all-in-one creator tool",
       text: "XTTCREATE is XTT's planned all-in-one creation tool — video, photo, 3D and even " +
         "PCB editing in one place. It is one of the three buttons on the xtt.one home page " +
@@ -597,7 +599,7 @@
     {
       id: "xtt",
       match: function (s) {
-        return hasAny(s, ["xtt", "xtt.one", "xtt one", "xttplay", "xtt play", "sunset xtt"]);
+        return hasAny(s, ["xtt", "x t t", "xtt.one", "xtt one", "xttplay", "xtt play", "sunset xtt", "xtt website", "xtt site", "xtt games", "xtt download", "xtt downloads", "download.xtt.one", "download xtt one"]);
       },
       headline: "XTT — free-forever apps, games and web stuff by MNGamez",
       text: "XTT is MNGamez's corner of the internet, based at xtt.one (the site's name is " +
@@ -607,7 +609,7 @@
         "with me, Pixie, answering questions. The rule for all of it: free forever, no " +
         "paywall nonsense.",
       intents: [
-        { when: ["who made", "who created", "creator", "owner", "made xtt", "behind"],
+        { when: ["who made", "who created", "who owns", "owned by", "creator", "owner", "made xtt", "behind"],
           text: "XTT is made by MNGamez — xtt.one, Paper Clash, XTTCHAT, the Launcher, " +
             "Search, all of it. His YouTube is @MNGamez; XTT's own channel is @xtt57." },
         { when: ["free", "price", "cost", "pay"],
@@ -634,6 +636,20 @@
        explained" still lands on Paper Clash. */
     var s = normalizeQuery(stripExplained(q));
     if (!s.trim()) return null;
+    /* Question forms: "who is XTT", "what's the XTT Launcher?",
+       "where is XTT Docs", "tell me about Pixie" — strip the
+       question scaffolding and match the bare product name too, so
+       every KB entry answers who/what/where-is forms, not just
+       exact-name queries. Intents still read the full query. */
+    var core = s.trim(), prevCore;
+    do {
+      prevCore = core;
+      core = core
+        .replace(/^(who|what|where|when|why|how)(s| is| are| was| were| does| do)?\s+/, "")
+        .replace(/^(tell me about|about|the|a|an)\s+/, "")
+        .trim();
+    } while (core !== prevCore && core);
+    var coreS = " " + core + " ";
     /* "paperclash" / "paper-clash" / "paper clash" anywhere in the
        query matches, LITE first so it keeps priority. */
     var compact = s.replace(/[^a-z0-9]/g, "");
@@ -658,7 +674,7 @@
     }
     for (var i = 0; i < XTT_KB.length; i++) {
       var entry = XTT_KB[i];
-      if (!entry.match(s)) continue;
+      if (!entry.match(s) && !entry.match(coreS)) continue;
       var text = entry.text;
       if (entry.intents) {
         for (var j = 0; j < entry.intents.length; j++) {
@@ -677,10 +693,54 @@
   }
 
   /* ---------- compose Pixie's answer from live sources ---------- */
+  /* Openers are complete sentences, so whatever follows starts a
+     fresh, properly capitalised sentence — never "Found it — Vehicle
+     identification number A vehicle identification number is…". */
   var OPENERS = [
-    "Ooh, good one. ", "Let me sprinkle some facts on that. ", "Found it — ",
-    "Pixie dust applied. ", "Okay, here's the sparkly version: ", "Dug this up for you: "
+    "Ooh, good one. ", "Let me sprinkle some facts on that. ", "Found it. ",
+    "Pixie dust applied. ", "Okay, here's the sparkly version. ",
+    "Dug this up for you. "
   ];
+  function capitalizeFirst(text) {
+    /* Only a leading letter gets capitalised — "15% of 200" must not
+       become "15% Of 200". */
+    return String(text || "").replace(/^[A-Za-z]/, function (c) { return c.toUpperCase(); });
+  }
+  /* One clean sentence: collapsed whitespace, capitalised, and
+     terminated with punctuation. */
+  function asSentence(text) {
+    var t = collapseWs(text).replace(/\s+([,.!?;:])/g, "$1");
+    if (!t) return "";
+    t = capitalizeFirst(t);
+    if (!/[.!?…]["'”’)]?$/.test(t)) t += ".";
+    return t;
+  }
+  /* Join headline + body grammatically. A bare title is never glued
+     onto the abstract ("Vehicle identification number A vehicle…"):
+     when the body already says it, the body stands alone; a real
+     headline becomes its own sentence first. */
+  function composeText(local, kind, headline, body, q) {
+    headline = collapseWs(headline);
+    body = collapseWs(body);
+    var opener = local ? "" : pick(OPENERS, q);
+    if (!body) return opener + asSentence(headline);
+    if (!headline || headline === body) return opener + asSentence(body);
+    var h = headline.toLowerCase(), b = body.toLowerCase();
+    if (b.indexOf(h) === 0 || h.indexOf(b.slice(0, 40)) !== -1) {
+      return opener + asSentence(body);
+    }
+    /* Local tricks: the body is the whole answer ("15% of 200 is 30."),
+       the headline is just the number/date again. */
+    if (local && (kind === "calculator" || kind === "conversion" || kind === "date")) {
+      return asSentence(body);
+    }
+    /* Source abstracts (Wikipedia/DuckDuckGo): the title is metadata,
+       shown in Sources — the abstract speaks for itself. */
+    if (!local && kind === "answer") return opener + asSentence(body);
+    /* XTT KB + definitions: headline is a real statement, so it
+       becomes its own sentence before the body. */
+    return opener + asSentence(headline) + " " + asSentence(body);
+  }
   function firstSentences(text, maxChars) {
     text = String(text || "").replace(/\s+/g, " ").trim();
     if (text.length <= maxChars) return text;
@@ -745,8 +805,7 @@
     var subject = topic || (ddg && ddg.Heading) || (wiki && wiki.title) || q;
     if (!followups.length) followups = fixedFollowups(subject, kind);
     followups = sanitizeFollowups(followups, q);
-    var text = (local ? "" : pick(OPENERS, q)) +
-      (headline && body && headline !== body ? headline + " " + body : (body || headline));
+    var text = composeText(local, kind, headline, body, q);
     return { found: true, kind: kind,
              headline: truncateDisplay(headline, MAX_QUERY_DISPLAY), text: text,
              sources: sources, followups: followups.slice(0, 3) };
@@ -844,7 +903,7 @@
     tryConversion: tryConversion, tryDate: tryDate, parseDateText: parseDateText,
     definitionTopic: definitionTopic, localAnswer: localAnswer,
     xttAnswer: xttAnswer, XTT_KB: XTT_KB,
-    composeAnswer: composeAnswer, cardHtml: cardHtml, typeText: typeText,
+    composeAnswer: composeAnswer, composeText: composeText, asSentence: asSentence, cardHtml: cardHtml, typeText: typeText,
     stopTyping: stopTyping, greetingFor: greetingFor, greetingHtml: greetingHtml,
     EXAMPLES: EXAMPLES, FINE_PRINT: FINE_PRINT, fmt: fmt,
     stripExplained: stripExplained, cleanSubject: cleanSubject,
