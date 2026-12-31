@@ -4,13 +4,17 @@
    Pixie's system prompt. Free tier is rate-limited per IP, so XTT /
    maths / date questions are answered instantly by her local brain
    first, and any rate-limit/error falls back to it gracefully.
-   Optional upgrade: a ChatGPT proxy Worker URL (window.PIXIE_API_URL
-   or pasted on the chat page) — the Worker holds the OpenAI API key
-   as a secret; the key is NEVER in this file. */
+   Optional upgrade — bring your own key: the visitor pastes their
+   own OpenAI key on /pixie/; it lives only in their browser's
+   localStorage and is sent only to api.openai.com (gpt-4o-mini).
+   No proxy/workers.dev needed. An optional self-hosted proxy URL
+   (window.PIXIE_API_URL, see worker/) still works if configured.
+   A key is NEVER in this file and never logged. */
 (function () {
   "use strict";
   var HISTORY_KEY = "xttsearch.pixieChat.v1";
-  var API_KEY = "xttsearch.pixieApiUrl.v1";
+  var API_KEY = "xttsearch.pixieApiUrl.v1"; /* optional proxy URL only */
+  var OPENAI_KEY = "xttsearch.pixieOpenAiKey.v1"; /* visitor's own key, this browser only */
   var MAX_HISTORY = 40;      /* stored locally */
   var MAX_SEND = 16;         /* messages sent to the proxy per turn */
 
@@ -26,16 +30,29 @@
     return url.replace(/\/+$/, "");
   }
 
+  function openAiKey() {
+    try { return (localStorage.getItem(OPENAI_KEY) || "").trim(); } catch (e) { return ""; }
+  }
+  function saveOpenAiKey(key) {
+    try {
+      if (key) localStorage.setItem(OPENAI_KEY, key);
+      else localStorage.removeItem(OPENAI_KEY);
+    } catch (e) {}
+  }
+  function maskKey(key) {
+    return key ? "••••" + key.slice(-4) : "";
+  }
+
   /* ---------- local brain fallback ---------- */
   var SMALL_TALK = [
     [/^(hi|hello|hey|yo|hiya|sup)\b/i, "Hey hey! Tiny fairy, big opinions. Ask me maths, dates, meanings — or anything about XTT."],
-    [/how are you/i, "Sparkly, thanks for asking. Slightly underpowered until my ChatGPT brain gets connected, but sparkly."],
+    [/how are you/i, "Sparkly, thanks for asking. Slightly underpowered until someone brings me an OpenAI key, but sparkly."],
     [/who are you|your name/i, "I'm Pixie, XTT Search's tiny AI fairy. I know XTT's products by heart and I crunch numbers like a champ."],
     [/thank/i, "Anytime! That's what the sparkles are for."],
     [/bye|goodbye/i, "Bye! I'll be here, hovering."],
     [/joke/i, "Why did the search engine break up with the sponsored result? It was tired of being sold a relationship. …I'll stick to maths."],
     [/love you/i, "Aww. I love you too, in a strictly platonic fairy way."],
-    [/dumb|stupid|useless/i, "Rude. Accurate about my current brain size, but rude. Connect my ChatGPT brain and I'll be devastatingly smart."]
+    [/dumb|stupid|useless/i, "Rude. Accurate about my current brain size, but rude. Bring your own OpenAI key and I'll be devastatingly smart."]
   ];
   function localReply(text) {
     var P = (typeof window !== "undefined" && window.XTTPixie) ||
@@ -84,6 +101,32 @@
     "MNGamez's YouTube is @MNGamez; XTT's is @xtt57. If you don't know, say so " +
     "honestly instead of inventing. Never claim to be human.";
 
+  function askOpenAI(history, key) {
+    var model = (typeof window !== "undefined" && window.PIXIE_OPENAI_MODEL) || "gpt-4o-mini";
+    var messages = [{ role: "system", content: SYSTEM_PROMPT }].concat(
+      history.slice(-MAX_SEND).map(function (m) {
+        return { role: m.role, content: m.content };
+      }));
+    return fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + key
+      },
+      body: JSON.stringify({ model: model, messages: messages, temperature: 0.8 })
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (data) {
+        var reply = data && data.choices && data.choices[0] &&
+                    data.choices[0].message && data.choices[0].message.content;
+        if (r.ok && reply) return String(reply).trim();
+        if (r.status === 401) throw new Error("OpenAI rejected that key (401) — check it and try again");
+        if (r.status === 429) throw new Error("OpenAI rate limit / quota (429) — check your OpenAI billing or wait a bit");
+        var msg = data && data.error && data.error.message;
+        throw new Error(msg ? "OpenAI: " + msg : "OpenAI said " + r.status);
+      });
+    });
+  }
+
   function askPollinations(history) {
     var url = (typeof window !== "undefined" && window.PIXIE_POLLINATIONS_URL) ||
               "https://text.pollinations.ai/openai";
@@ -113,7 +156,8 @@
     var form = document.querySelector("[data-chat-form]");
     var input = document.querySelector("[data-chat-input]");
     var notice = document.querySelector("[data-chat-notice]");
-    var apiInput = document.querySelector("[data-api-url]");
+    var keyInput = document.querySelector("[data-openai-key]");
+    var keyStatus = document.querySelector("[data-key-status]");
     var P = window.XTTPixie;
 
     var history = [];
@@ -124,18 +168,27 @@
       try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(-MAX_HISTORY))); } catch (e) {}
     }
     function refreshNotice() {
+      var key = openAiKey();
+      var key = openAiKey();
       var url = apiUrl();
-      notice.innerHTML = url
-        ? "Pixie's ChatGPT brain is connected via <code>" + esc(url) + "</code>. " +
-          "Messages go to that proxy; history stays in your browser."
-        : "Pixie is running on her <strong>free brain</strong> (Pollinations, no key needed) " +
+      if (key) {
+        notice.innerHTML = "Pixie's ChatGPT brain is connected with <strong>your own " +
+          "OpenAI key</strong> (" + esc(maskKey(key)) + "), stored only in this browser " +
+          "and sent only to api.openai.com. XTT/maths questions still answer locally, free.";
+      } else if (url) {
+        notice.innerHTML = "Pixie's ChatGPT brain is connected via a configured proxy. " +
+          "Messages go to that proxy; history stays in your browser.";
+      } else {
+        notice.innerHTML = "Pixie is running on her <strong>free brain</strong> (Pollinations, no key needed) " +
           "plus her local XTT/maths tricks. Free brain is rate-limited, so she may " +
-          "occasionally fall back to local answers. ChatGPT upgrade is optional, below.";
-      if (apiInput && document.activeElement !== apiInput) {
-        var saved = "";
-        try { saved = localStorage.getItem(API_KEY) || ""; } catch (e) {}
-        apiInput.value = saved;
+          "occasionally fall back to local answers. Bring your own OpenAI key below for ChatGPT.";
       }
+      if (keyStatus) {
+        keyStatus.textContent = key
+          ? "Key saved in this browser (" + maskKey(key) + "). Clear key removes it."
+          : "No key saved — Pixie uses the free brain.";
+      }
+      if (keyInput && document.activeElement !== keyInput) keyInput.value = "";
     }
     function bubble(role, text) {
       var row = document.createElement("div");
@@ -167,6 +220,7 @@
       save();
       var typing = bubble("assistant", "Pixie is thinking…");
       typing.classList.add("chat-typing");
+      var key = openAiKey();
       var url = apiUrl();
       var done = function (reply) {
         typing.classList.remove("chat-typing");
@@ -185,6 +239,11 @@
       if (local || smallTalk) {
         /* XTT / maths / dates / greetings: instant, saves free-brain quota */
         setTimeout(function () { done(localReply(text)); }, 350);
+      } else if (key) {
+        askOpenAI(history, key).then(done).catch(function (err) {
+          done("Ouch, ChatGPT didn't answer (" + err.message + "). " +
+               "Falling back to my tiny local brain: " + localReply(text));
+        });
       } else if (url) {
         askProxy(url, history).then(done).catch(function (err) {
           done("Ouch, my ChatGPT brain didn't answer (" + err.message + "). " +
@@ -214,18 +273,29 @@
     if (clear) clear.addEventListener("click", function () {
       history = []; save(); renderAll(); input.focus();
     });
-    var apiForm = document.querySelector("[data-api-form]");
-    if (apiForm) apiForm.addEventListener("submit", function (e) {
+    var keyForm = document.querySelector("[data-key-form]");
+    if (keyForm) keyForm.addEventListener("submit", function (e) {
       e.preventDefault();
-      var v = apiInput.value.trim().replace(/\/+$/, "");
-      try {
-        if (v) localStorage.setItem(API_KEY, v);
-        else localStorage.removeItem(API_KEY);
-      } catch (err) {}
+      var v = keyInput ? keyInput.value.trim() : "";
+      if (!v) {
+        bubble("assistant", "Paste your OpenAI key first — it starts with sk-. It stays in this browser, promise.");
+        return;
+      }
+      if (!/^sk-/.test(v)) {
+        bubble("assistant", "That doesn't look like an OpenAI key (they start with sk-). Nothing saved.");
+        return;
+      }
+      saveOpenAiKey(v);
+      if (keyInput) keyInput.value = "";
       refreshNotice();
-      bubble("assistant", v
-        ? "Brain connected. Say something clever and watch me keep up."
-        : "Brain disconnected. Tiny local Pixie it is.");
+      bubble("assistant", "Key saved — in this browser only. ChatGPT brain on. Say something clever and watch me keep up.");
+    });
+    var keyClear = document.querySelector("[data-key-clear]");
+    if (keyClear) keyClear.addEventListener("click", function () {
+      saveOpenAiKey("");
+      if (keyInput) keyInput.value = "";
+      refreshNotice();
+      bubble("assistant", "Key cleared from this browser. Back to my free brain.");
     });
 
     renderAll();
@@ -235,11 +305,13 @@
     input.focus();
   }
 
-  var api = { localReply: localReply, apiUrl: apiUrl, askProxy: askProxy, askPollinations: askPollinations, SYSTEM_PROMPT: SYSTEM_PROMPT };
+  var api = { localReply: localReply, apiUrl: apiUrl, askProxy: askProxy, askOpenAI: askOpenAI, askPollinations: askPollinations, openAiKey: openAiKey, saveOpenAiKey: saveOpenAiKey, maskKey: maskKey, SYSTEM_PROMPT: SYSTEM_PROMPT };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") {
     window.XTTPixieChat = api;
-    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
-    else init();
+    if (typeof document !== "undefined") {
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+      else init();
+    }
   }
 })();

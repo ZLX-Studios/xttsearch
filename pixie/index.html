@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Talk to Pixie — XTT Search</title>
-<meta name="description" content="Chat with Pixie, XTT Search's tiny AI fairy. Free brain by default, ChatGPT upgrade optional. No sponsored results. Free forever.">
+<meta name="description" content="Chat with Pixie, XTT Search's tiny AI fairy. Free brain by default, or bring your own OpenAI key. No sponsored results. Free forever.">
 <meta name="theme-color" content="#050505">
 <link rel="icon" type="image/png" href="/assets/img/xtt-logo-transparent.png">
-<link rel="stylesheet" href="/assets/css/main.css?v=9">
+<link rel="stylesheet" href="/assets/css/main.css?v=10">
 </head>
 <body data-wallpaper="violet-void">
 <header class="topbar">
@@ -42,18 +42,29 @@
   </section>
 
   <details class="chat-connect">
-    <summary>Optional: upgrade Pixie to a ChatGPT brain</summary>
+    <summary>Optional: bring your own OpenAI key (ChatGPT brain)</summary>
     <p>By default Pixie runs on a free no-key brain (Pollinations) — nothing
-       to set up. Optionally, her big brain can run on ChatGPT through a tiny
-       proxy that holds the API key safely (never in this page). Deploy the
-       free Cloudflare Worker in the repo's <code>worker/</code> folder, then
-       paste its URL here — it's saved only in your browser. Full steps in
-       the README.</p>
-    <form data-api-form class="chat-api-form">
-      <input type="url" data-api-url placeholder="https://pixie-proxy.your-name.workers.dev" aria-label="Pixie proxy URL">
-      <button type="submit" class="btn">Connect</button>
+       to set up. Want her smarter? Paste <strong>your own</strong> OpenAI API
+       key below (get one at
+       <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">platform.openai.com/api-keys</a>)
+       and she'll talk to ChatGPT (<code>gpt-4o-mini</code>) directly from
+       your browser. No proxy, no workers.dev, nothing to deploy.</p>
+    <p><strong>Your key stays in this browser</strong> (localStorage only) and
+       is sent only to <code>api.openai.com</code> when you chat. It is never
+       sent to XTT and never put in the site's code. Anyone with access to
+       this browser profile could read it, so don't paste it on a shared
+       computer — use <em>Clear key</em> when you're done. Note: ChatGPT Plus
+       is not API billing; API use is pay-per-token on your OpenAI account
+       (gpt-4o-mini is cheap, and XTT/maths questions still answer locally
+       for free).</p>
+    <form data-key-form class="chat-api-form" autocomplete="off">
+      <input type="password" data-openai-key placeholder="sk-…" aria-label="Your OpenAI API key"
+             autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button type="submit" class="btn">Save key</button>
+      <button type="button" class="btn ghost" data-key-clear>Clear key</button>
     </form>
-    <p class="pixie-fine">Empty = back to the free brain. Chat history
+    <p class="pixie-fine" data-key-status aria-live="polite"></p>
+    <p class="pixie-fine">No key saved = back to the free brain. Chat history
        lives in your browser's localStorage; Clear wipes it.</p>
   </details>
 </main>
@@ -65,9 +76,9 @@
   <br><span>an XTT thing</span> · <a href="/pixielegacy/">Pixie Legacy</a>
 </footer>
 
-<script src="/assets/js/common.js?v=9"></script>
-<script src="/assets/js/pixie.js?v=9"></script>
-<script src="/assets/js/pixie-config.js?v=9"></script>
-<script src="/assets/js/pixie-chat.js?v=9"></script>
+<script src="/assets/js/common.js?v=10"></script>
+<script src="/assets/js/pixie.js?v=10"></script>
+<script src="/assets/js/pixie-config.js?v=10"></script>
+<script src="/assets/js/pixie-chat.js?v=10"></script>
 </body>
 </html>
