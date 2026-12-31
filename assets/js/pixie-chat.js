@@ -3,7 +3,8 @@
    OpenAI-compatible POST https://text.pollinations.ai/openai with
    Pixie's system prompt. Free tier is rate-limited per IP, so XTT /
    maths / date questions are answered instantly by her local brain
-   first, and any rate-limit/error falls back to it gracefully.
+   first, Quota/rate-limit errors show a clear notice, then try the free
+   Pollinations brain; local is only the last resort.
    Optional upgrade — bring your own key: the visitor pastes their
    own OpenAI key on /pixie/; it lives only in their browser's
    localStorage and is sent only to api.openai.com (gpt-4o-mini).
@@ -119,10 +120,24 @@
         var reply = data && data.choices && data.choices[0] &&
                     data.choices[0].message && data.choices[0].message.content;
         if (r.ok && reply) return String(reply).trim();
-        if (r.status === 401) throw new Error("OpenAI rejected that key (401) — check it and try again");
-        if (r.status === 429) throw new Error("OpenAI rate limit / quota (429) — check your OpenAI billing or wait a bit");
-        var msg = data && data.error && data.error.message;
-        throw new Error(msg ? "OpenAI: " + msg : "OpenAI said " + r.status);
+        var errObj = (data && data.error) || {};
+        var msg = errObj.message || "";
+        var code = String(errObj.code || errObj.type || "");
+        var err;
+        if (r.status === 429 && /insufficient_quota|quota|billing|credit/i.test(code + " " + msg)) {
+          err = new Error("OpenAI key hit its limit (add billing/credits at platform.openai.com)");
+          err.code = "insufficient_quota"; err.status = 429;
+        } else if (r.status === 429) {
+          err = new Error("OpenAI rate limit (429) — too many requests, wait a bit and try again");
+          err.code = "rate_limit"; err.status = 429;
+        } else if (r.status === 401) {
+          err = new Error("OpenAI rejected that key (401) — check it and try again");
+          err.code = "invalid_key"; err.status = 401;
+        } else {
+          err = new Error(msg ? "OpenAI: " + msg : "OpenAI said " + r.status);
+          err.code = code || "openai_error"; err.status = r.status;
+        }
+        throw err;
       });
     });
   }
@@ -147,6 +162,43 @@
         return String(reply).trim();
       });
     });
+  }
+
+  /* Fallback chain: key/proxy -> free Pollinations brain -> local last.
+     Never silently drop to local: every switch adds a visible notice. */
+  function noticeFor(err, source) {
+    if (err && err.code === "insufficient_quota")
+      return "OpenAI key hit its limit (add billing/credits at platform.openai.com) — switching to free brain";
+    if (err && err.code === "rate_limit")
+      return "OpenAI rate limit hit (too many requests — wait a bit) — switching to free brain";
+    if (err && err.code === "invalid_key")
+      return "OpenAI rejected that key — check it below. Switching to free brain";
+    return (source || "ChatGPT brain") + " didn't answer (" + (err && err.message) + ") — switching to free brain";
+  }
+  function askWithFallback(history, text, opts) {
+    opts = opts || {};
+    var notices = [];
+    function freeBrain() {
+      return askPollinations(history).then(function (reply) {
+        return { reply: reply, notices: notices, brain: "pollinations" };
+      }).catch(function (err) {
+        notices.push(err.message === "rate-limited"
+          ? "Free brain is rate-limited right now — tiny local Pixie meanwhile"
+          : "Free brain didn't answer (" + err.message + ") — tiny local Pixie meanwhile");
+        return { reply: localReply(text), notices: notices, brain: "local" };
+      });
+    }
+    if (opts.key) {
+      return askOpenAI(history, opts.key).then(function (reply) {
+        return { reply: reply, notices: notices, brain: "openai" };
+      }).catch(function (err) { notices.push(noticeFor(err, "OpenAI")); return freeBrain(); });
+    }
+    if (opts.url) {
+      return askProxy(opts.url, history).then(function (reply) {
+        return { reply: reply, notices: notices, brain: "proxy" };
+      }).catch(function (err) { notices.push(noticeFor(err, "ChatGPT brain")); return freeBrain(); });
+    }
+    return freeBrain();
   }
 
   /* ---------- UI ---------- */
@@ -222,7 +274,17 @@
       typing.classList.add("chat-typing");
       var key = openAiKey();
       var url = apiUrl();
-      var done = function (reply) {
+      var showNotices = function (notices) {
+        (notices || []).forEach(function (n) {
+          var nb = bubble("assistant", "⚠ " + n);
+          nb.classList.add("chat-notice-bubble");
+          /* notice goes BEFORE the reply bubble, not after it */
+          var row = nb.parentNode, typingRow = typing.parentNode;
+          if (row && typingRow && row !== typingRow) log.insertBefore(row, typingRow);
+        });
+      };
+      var done = function (reply, notices) {
+        showNotices(notices);
         typing.classList.remove("chat-typing");
         typing.innerHTML = "";
         history.push({ role: "assistant", content: reply });
@@ -239,23 +301,9 @@
       if (local || smallTalk) {
         /* XTT / maths / dates / greetings: instant, saves free-brain quota */
         setTimeout(function () { done(localReply(text)); }, 350);
-      } else if (key) {
-        askOpenAI(history, key).then(done).catch(function (err) {
-          done("Ouch, ChatGPT didn't answer (" + err.message + "). " +
-               "Falling back to my tiny local brain: " + localReply(text));
-        });
-      } else if (url) {
-        askProxy(url, history).then(done).catch(function (err) {
-          done("Ouch, my ChatGPT brain didn't answer (" + err.message + "). " +
-               "Falling back to my tiny local brain: " + localReply(text));
-        });
       } else {
-        askPollinations(history).then(done).catch(function (err) {
-          done(err.message === "rate-limited"
-            ? "My free brain is rate-limited right now (it needs a little breather between chats). " +
-              "Tiny local Pixie meanwhile: " + localReply(text)
-            : "My free brain didn't answer (" + err.message + "). Tiny local Pixie meanwhile: " +
-              localReply(text));
+        askWithFallback(history, text, { key: key, url: url }).then(function (res) {
+          done(res.reply, res.notices);
         });
       }
     }
@@ -305,7 +353,7 @@
     input.focus();
   }
 
-  var api = { localReply: localReply, apiUrl: apiUrl, askProxy: askProxy, askOpenAI: askOpenAI, askPollinations: askPollinations, openAiKey: openAiKey, saveOpenAiKey: saveOpenAiKey, maskKey: maskKey, SYSTEM_PROMPT: SYSTEM_PROMPT };
+  var api = { localReply: localReply, apiUrl: apiUrl, askProxy: askProxy, askOpenAI: askOpenAI, askPollinations: askPollinations, askWithFallback: askWithFallback, noticeFor: noticeFor, openAiKey: openAiKey, saveOpenAiKey: saveOpenAiKey, maskKey: maskKey, SYSTEM_PROMPT: SYSTEM_PROMPT };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") {
     window.XTTPixieChat = api;
