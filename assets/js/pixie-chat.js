@@ -47,7 +47,7 @@
       host: "generativelanguage.googleapis.com", modelVar: "PIXIE_GEMINI_MODEL",
       defaultModel: "gemini-3.8-flash",
       keyStorage: "xttsearch.pixieGeminiKey.v1",
-      prefix: "AIza", placeholder: "AIza…",
+      prefix: "AQ.", placeholder: "AQ.… (or AIza…)",
       quotaHint: "check your free-tier limits in Google AI Studio"
     }
   };
@@ -55,7 +55,7 @@
   function detectProvider(key) {
     key = String(key || "");
     if (/^nvapi-/.test(key)) return "nvidia";
-    if (/^AIza/.test(key)) return "gemini";
+    if (/^(AQ\.|AIza)/.test(key)) return "gemini";
     if (/^sk-/.test(key)) return "openai";
     return "";
   }
@@ -436,7 +436,7 @@
       var detected = detectProvider(v);
       if (!detected) {
         bubble("assistant", "That doesn't look like an OpenAI (sk-), NVIDIA (nvapi-) or " +
-          "Gemini (AIza) key. Nothing saved.");
+          "Gemini (AQ. or AIza) key. Nothing saved.");
         return;
       }
       if (detected !== provId) {

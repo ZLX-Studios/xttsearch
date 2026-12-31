@@ -20,7 +20,7 @@ Free forever. **No sponsored results, ever.**
   (`nvapi-…` from [build.nvidia.com](https://build.nvidia.com), default
   model `meta/llama-3.3-70b-instruct` via
   `https://integrate.api.nvidia.com/v1/chat/completions`), **Google
-  Gemini** (`AIza…` from aistudio.google.com/apikey, default
+  Gemini** (`AQ.…`, older `AIza…` also works, from aistudio.google.com/apikey, default
   `gemini-3.8-flash`), or **OpenAI** (`sk-…` from
   platform.openai.com/api-keys, `gpt-4o-mini`). All three are
   OpenAI-compatible; model names are configurable in
