@@ -1,4 +1,9 @@
-/* explore57 — XTT Search sends anonymized topic signals to XTT.
+/* explore57 — the search engine behind XTT Search.
+   Primary results: this local XTT index + DuckDuckGo Instant/related
+   (merged in search.js). When that yields fewer than 3 results,
+   search.js pulls more from a public engine (DuckDuckGo HTML via
+   the Jina reader, then Bing RSS via AllOrigins) and labels it.
+   It also sends anonymized topic signals to XTT.
    Only categories + short topic words are stored, in a cookie shared
    across .xtt.one so xtt.one/explore57 can show what's trending.
    No account, no email, no full queries, no personal data. */
@@ -81,6 +86,60 @@ function searchIndex(q,limit){
   }).filter(function(e){return e.score>0;})
     .sort(function(a,b){return b.score-a.score;}).slice(0,limit||8);
 }
-window.XTTExplore57={record:record,read:read,categorize:categorize,topics:topics,INDEX:INDEX,searchIndex:searchIndex};
+
+/* ---- public-engine fallback parsers (used only when explore57's
+   own index + DDG Instant return fewer than 3 results) ---- */
+function isWiki(url){return /(^|\.)wikipedia\.org/i.test(String(url||""));}
+function cleanUrl(url){
+  url=String(url||"").trim().replace(/&amp;/g,"&");
+  var m=url.match(/[?&]uddg=([^&]+)/);
+  if(m){try{url=decodeURIComponent(m[1]);}catch(e){}}
+  if(url.indexOf("//")===0)url="https:"+url;
+  return /^https?:\/\//i.test(url)&&!isWiki(url)?url:"";
+}
+function hostOf(url){var m=String(url||"").match(/^https?:\/\/([^\/]+)/i);return m?m[1].replace(/^www\./,""):"web";}
+function dedupe(list,seen){
+  seen=seen||{};var out=[];
+  (list||[]).forEach(function(r){
+    var url=cleanUrl(r&&r.url); if(!url||seen[url])return;
+    seen[url]=1;
+    out.push({title:String(r.title||hostOf(url)).trim(),text:String(r.text||"").trim(),
+      url:url,source:r.source||hostOf(url),thumb:r.thumb||""});
+  });
+  return out;
+}
+/* Jina reader turns DDG HTML into markdown: [title](url) + snippet lines */
+function parseDuckMarkdown(md,limit){
+  var out=[],lines=String(md||"").split(/\n/),cur=null;
+  function push(){if(cur&&cur.url)out.push(cur);cur=null;}
+  lines.forEach(function(line){
+    var m=line.match(/\[([^\]]{2,})\]\((https?:[^)\s]+)\)/);
+    if(m){
+      var url=cleanUrl(m[2]);
+      if(url&&!/duckduckgo\.com/i.test(url)){push();cur={title:m[1].replace(/\*\*/g,""),url:url,text:""};}
+      return;
+    }
+    var t=line.replace(/[#>*_`]/g,"").trim();
+    if(cur&&t&&t.length>20&&cur.text.length<240&&!/^https?:/.test(t))
+      cur.text=(cur.text?cur.text+" ":"")+t;
+  });
+  push();
+  return dedupe(out).slice(0,limit||8);
+}
+/* Bing RSS (fetched through a CORS proxy) */
+function parseBingRss(xml,limit){
+  var out=[],items=String(xml||"").split(/<item>/i).slice(1);
+  function tag(x,n){var m=x.match(new RegExp("<"+n+">([\\s\\S]*?)</"+n+">","i"));
+    return m?m[1].replace(/<!\[CDATA\[|\]\]>/g,"").replace(/<[^>]+>/g,"")
+      .replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'")
+      .replace(/&lt;/g,"<").replace(/&gt;/g,">").trim():"";}
+  items.forEach(function(it){
+    var url=cleanUrl(tag(it,"link"));
+    if(url)out.push({title:tag(it,"title"),text:tag(it,"description"),url:url});
+  });
+  return dedupe(out).slice(0,limit||8);
+}
+function needsFallback(count){return count<3;}
+window.XTTExplore57={record:record,read:read,categorize:categorize,topics:topics,INDEX:INDEX,searchIndex:searchIndex,parseDuckMarkdown:parseDuckMarkdown,parseBingRss:parseBingRss,dedupe:dedupe,cleanUrl:cleanUrl,needsFallback:needsFallback};
 if(typeof module!=="undefined")module.exports=window.XTTExplore57;
 })();

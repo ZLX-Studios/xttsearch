@@ -55,19 +55,28 @@ Free forever. **No sponsored results, ever.**
     definition tricks, then answers playfully with a typing animation,
     **sources cited**, and follow-up question chips. Quick facts,
     official-site and related-topic cards still come from DuckDuckGo,
-  - **explore57 results**: XTT's own search index (XTT sites, searched
-    locally in `assets/js/explore57.js`) plus DuckDuckGo instant/related.
-    No Wikipedia in the results section — Wikipedia is only one of
-    Pixie's answer sources, never a results list,
-  - filter chips: All / Pixie / explore57 / Related,
-  - a "More on the web" card linking out to full search engines.
+  - **explore57 is the search engine** behind XTT Search (labelled
+    "Powered by explore57"; it replaced the old Wikipedia-only
+    results). Primary results merge the explore57 local index (XTT
+    sites, searched in `assets/js/explore57.js`) with DuckDuckGo
+    Instant/related. No Wikipedia in the results — Wikipedia is only
+    one of Pixie's answer sources, never a results list,
+  - **public-engine fallback**: if explore57 + DuckDuckGo Instant find
+    fewer than 3 results, explore57 pulls more from a public search
+    engine — DuckDuckGo HTML via the Jina reader (`r.jina.ai`), then
+    Bing RSS via AllOrigins — labelled "More from the public web via
+    …". The query is sent to that engine/proxy only in this case. If
+    both are unreachable from the browser, honest link cards to
+    Google Web / DuckDuckGo / Bing / Brave are shown instead,
+  - filter chips: All / Pixie / explore57 / Public web.
 
 ## No sponsored, honestly
 
 Google is **never scraped**. The Google link opens Google's plain **Web tab**
 (`https://www.google.com/search?q=…&udm=14`) — the web-results view without
 the sponsored blocks of the default tab. Everything XTT Search renders itself
-comes from the explore57 index and the DuckDuckGo API above (Pixie's
+comes from explore57 (its index + the DuckDuckGo API, plus the
+public-engine fallback above when it finds too little; Pixie's
 answer card may also cite Wikipedia as a source). If Pixie's sources come
 up empty for a query, she says so instead of faking an answer.
 

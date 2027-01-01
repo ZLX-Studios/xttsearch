@@ -1,7 +1,12 @@
-/* XTT Search — results page, starring Pixie.
-   explore57 is XTT's own search engine: the results section is our
-   explore57 index (XTT sites) + DuckDuckGo instant/related — no
-   Wikipedia in the results. Pixie herself still reads her sources
+/* XTT Search — results page, powered by explore57, starring Pixie.
+   explore57 is the search engine behind XTT Search (it replaced the
+   old Wikipedia-only results): primary results are the explore57
+   local index (XTT sites) merged with DuckDuckGo Instant/related.
+   If that yields fewer than 3 results, explore57 pulls more from a
+   public search engine — DuckDuckGo HTML via the Jina reader, then
+   Bing RSS via AllOrigins — labelled as public-web results. If both
+   are unreachable, honest link cards to public engines are shown.
+   No Wikipedia in the results. Pixie still reads her sources
    (DuckDuckGo + Wikipedia) for her answer card, KB/local first.
    No sponsored results. Google is never scraped — we only link to its
    plain Web tab (udm=14) when you choose it. */
@@ -57,29 +62,24 @@
       '<a class="btn" href="' + X.escapeHtml(X.googleWebUrl(q)) + '"' + target + ">Google Web (no sponsored) ↗</a>" +
       '<a class="btn ghost" href="https://duckduckgo.com/?q=' + X.enc(q) + '"' + target + ">DuckDuckGo ↗</a>" +
       '<a class="btn ghost" href="https://www.bing.com/search?q=' + X.enc(q) + '"' + target + ">Bing ↗</a>" +
+      '<a class="btn ghost" href="https://search.brave.com/search?q=' + X.enc(q) + '"' + target + ">Brave ↗</a>" +
       "</div>";
   }
 
   main.innerHTML =
     '<h1 class="query-title"><span class="shine">' + X.escapeHtml(q) + "</span></h1>" +
-    '<p class="query-sub"><strong>No sponsored results.</strong> explore57 is XTT\'s own ' +
-    "search engine — results come from the explore57 index and DuckDuckGo. Pixie answers " +
-    "at the top. For the full web, open Google's plain Web tab — linked, never scraped.</p>" +
+    '<p class="query-sub"><strong>Powered by explore57</strong>, XTT\'s own search engine. ' +
+    "<strong>No sponsored results.</strong> explore57 searches its index and DuckDuckGo first; " +
+    "if it finds too little, it pulls more from a public search engine. Pixie answers at the top.</p>" +
     '<div class="filter-row" role="group" aria-label="Filter results">' +
-    ["all", "pixie", "explore57", "related"].map(function (f, i) {
-      var label = { all: "All", pixie: "Pixie", explore57: "explore57", related: "Related" }[f];
+    ["all", "pixie", "explore57", "web"].map(function (f, i) {
+      var label = { all: "All", pixie: "Pixie", explore57: "explore57", web: "Public web" }[f];
       return '<button type="button" class="filter-chip" data-filter="' + f +
         '" aria-pressed="' + (i === 0) + '">' + label + "</button>";
     }).join("") + "</div>" +
     '<section data-section="pixie" aria-label="Pixie answer"></section>' +
     '<section data-section="explore57" aria-label="explore57 results"></section>' +
-    '<section data-section="related" aria-label="Related topics"></section>' +
-    '<section data-section="web" aria-label="More on the web">' +
-    '<h2 class="section-label">More on the web</h2><div class="card">' +
-    "<h3>Full web results</h3><p>explore57 indexes XTT itself; Pixie answers at the top. " +
-    "For everything else, continue on a full search engine — the Google link opens its Web tab " +
-    "(<code>udm=14</code>), the plain results view without sponsored blocks.</p>" +
-    engineButtons() + "</div></section>";
+    '<section data-section="web" aria-label="Public web results" hidden></section>';
 
   Array.prototype.forEach.call(main.querySelectorAll("[data-filter]"), function (chip) {
     chip.addEventListener("click", function () {
@@ -89,7 +89,8 @@
       });
       Array.prototype.forEach.call(main.querySelectorAll("[data-section]"), function (sec) {
         var name = sec.getAttribute("data-section");
-        sec.hidden = !(f === "all" || f === name || name === "web");
+        /* public results already appear inside explore57 under All */
+        sec.hidden = f === "all" ? name === "web" : f !== name;
       });
     });
   });
@@ -109,17 +110,89 @@
   }
 
 
-  /* ---- explore57 results: XTT's own index, rendered instantly ---- */
-  (function renderExplore57() {
-    var hits = (window.XTTExplore57 && window.XTTExplore57.searchIndex)
-      ? window.XTTExplore57.searchIndex(q, 8) : [];
-    section("explore57").innerHTML = '<h2 class="section-label">explore57</h2>' + (hits.length
-      ? hits.map(function (h) {
-          return resultCard({ title: h.title, text: h.text, url: h.url, source: h.source });
-        }).join("")
-      : '<div class="card"><h3>Nothing in the explore57 index matches</h3>' +
-        "<p>explore57 indexes XTT itself — try an XTT thing, or use the full-web links below.</p></div>");
-  })();
+  /* ---- explore57: the primary results engine ----
+     Local index renders instantly; DuckDuckGo Instant/related merges
+     in when it lands. Fewer than 3 total triggers the public-engine
+     pull (see pullPublicWeb). */
+  var E57 = window.XTTExplore57 || {};
+  var localHits = E57.searchIndex ? E57.searchIndex(q, 8) : [];
+  var webHits = [];       /* from DDG Instant/related */
+  var publicHits = [];    /* from the public-engine fallback pull */
+  var publicVia = "";     /* which public engine supplied them */
+  var publicState = "idle"; /* idle | pulling | done | failed */
+
+  function renderExplore57() {
+    var seen = {};
+    var primary = E57.dedupe ? E57.dedupe(localHits.concat(webHits), seen)
+      : localHits.concat(webHits);
+    var extra = E57.dedupe ? E57.dedupe(publicHits, seen) : publicHits;
+    var html = '<h2 class="section-label">Results · powered by explore57</h2>';
+    if (primary.length) html += primary.map(resultCard).join("");
+    if (publicState === "pulling")
+      html += '<div class="card"><p>explore57 found ' +
+        (primary.length ? "only " + primary.length + " result" + (primary.length === 1 ? "" : "s") : "nothing yet") +
+        " — pulling more from a public search engine…</p></div>";
+    if (extra.length)
+      html += '<h2 class="section-label">More from the public web' +
+        (publicVia ? " via " + X.escapeHtml(publicVia) : "") + "</h2>" +
+        extra.map(resultCard).join("");
+    if (!primary.length && !extra.length && publicState === "done")
+      html += '<div class="card"><h3>explore57 found nothing for that</h3>' +
+        "<p>Try different words, or continue on a public search engine below.</p></div>";
+    if (publicState === "failed")
+      html += '<div class="card"><h3>Couldn\'t pull public results inline</h3>' +
+        "<p>explore57 tried DuckDuckGo and Bing but neither answered from your browser " +
+        "(they block direct reads). Open the same search on a public engine instead:</p>" +
+        engineButtons() + "</div>";
+    else if (publicState === "done" || primary.length >= 3)
+      html += '<div class="card"><h3>Keep exploring</h3>' +
+        "<p>Same search on a public engine — Google opens its plain Web tab " +
+        "(<code>udm=14</code>), linked, never scraped.</p>" + engineButtons() + "</div>";
+    section("explore57").innerHTML = html;
+    /* mirror public results into their own filterable section */
+    section("web").innerHTML = extra.length
+      ? '<h2 class="section-label">Public web' + (publicVia ? " via " + X.escapeHtml(publicVia) : "") +
+        "</h2>" + extra.map(resultCard).join("")
+      : "";
+  }
+  renderExplore57();
+
+  function fetchText(url, ms) {
+    var ctrl = ("AbortController" in window) ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, ms || 7000) : null;
+    return fetch(url, ctrl ? { signal: ctrl.signal } : undefined).then(function (r) {
+      if (timer) clearTimeout(timer);
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.text();
+    }).catch(function (e) { if (timer) clearTimeout(timer); throw e; });
+  }
+
+  /* Public-engine pull, only when explore57 + DDG Instant found < 3.
+     DuckDuckGo HTML through the Jina reader (CORS-friendly), then
+     Bing RSS through AllOrigins. The query is sent to that public
+     engine/proxy only in this fallback case. */
+  function pullPublicWeb() {
+    if (publicState !== "idle") return;
+    publicState = "pulling"; renderExplore57();
+    var ddgHtml = "https://html.duckduckgo.com/html/?q=" + X.enc(q);
+    fetchText("https://r.jina.ai/" + ddgHtml)
+      .then(function (md) {
+        var hits = E57.parseDuckMarkdown ? E57.parseDuckMarkdown(md, 8) : [];
+        if (!hits.length) throw new Error("empty");
+        publicHits = hits; publicVia = "DuckDuckGo";
+      })
+      .catch(function () {
+        var rss = "https://www.bing.com/search?format=rss&q=" + X.enc(q);
+        return fetchText("https://api.allorigins.win/raw?url=" + encodeURIComponent(rss))
+          .then(function (xml) {
+            var hits = E57.parseBingRss ? E57.parseBingRss(xml, 8) : [];
+            if (!hits.length) throw new Error("empty");
+            publicHits = hits; publicVia = "Bing";
+          });
+      })
+      .then(function () { publicState = "done"; renderExplore57(); })
+      .catch(function () { publicState = "failed"; renderExplore57(); });
+  }
 
   /* ---- Pixie: reads DuckDuckGo + Wikipedia live, answers with sources ---- */
   var officialHtml = "";
@@ -169,42 +242,42 @@
     .catch(function () { return null; });
 
   ddgPromise.then(function (d) {
-    if (!d) { section("related").innerHTML = ""; return; }
-    /* Official site + related topics still come from DuckDuckGo */
-    var official = (d.Results || []).map(function (r) {
-      return resultCard({ title: stripTags(r.Text), text: "", url: r.FirstURL, source: X.hostOf(r.FirstURL) });
-    }).join("");
-    if (official) {
-      officialHtml = '<h2 class="section-label">Official site</h2>' + official;
-      if (!section("pixie").querySelector("[data-pixie-official]")) {
-        var holder = document.createElement("div");
-        holder.setAttribute("data-pixie-official", "");
-        holder.innerHTML = officialHtml;
-        section("pixie").appendChild(holder);
+    if (d) {
+      /* Official site + related topics merge into explore57 results */
+      var topics = [];
+      (d.Results || []).forEach(function (r) { topics.push(r); });
+      (d.RelatedTopics || []).forEach(function (t) {
+        if (t.Topics) t.Topics.forEach(function (sub) { topics.push(sub); });
+        else topics.push(t);
+      });
+      webHits = topics.filter(function (t) { return t.FirstURL && t.Text; })
+        .map(function (t) {
+          var text = stripTags(t.Text), split = text.indexOf(" - ");
+          return {
+            title: split > 0 ? text.slice(0, split) : text,
+            text: split > 0 ? text.slice(split + 3) : "",
+            url: t.FirstURL, source: X.hostOf(t.FirstURL),
+            thumb: t.Icon && t.Icon.URL ? t.Icon.URL : ""
+          };
+        });
+      if (E57.dedupe) webHits = E57.dedupe(webHits); /* drops Wikipedia too */
+      var official = (d.Results || []).map(function (r) {
+        return resultCard({ title: stripTags(r.Text), text: "", url: r.FirstURL, source: X.hostOf(r.FirstURL) });
+      }).join("");
+      if (official) {
+        officialHtml = '<h2 class="section-label">Official site</h2>' + official;
+        if (!section("pixie").querySelector("[data-pixie-official]")) {
+          var holder = document.createElement("div");
+          holder.setAttribute("data-pixie-official", "");
+          holder.innerHTML = officialHtml;
+          section("pixie").appendChild(holder);
+        }
       }
     }
-    var topics = [];
-    (d.RelatedTopics || []).forEach(function (t) {
-      if (t.Topics) t.Topics.forEach(function (sub) { topics.push(sub); });
-      else topics.push(t);
-    });
-    var seen = {};
-    var cards = topics.filter(function (t) {
-      if (!t.FirstURL || !t.Text || seen[t.FirstURL]) return false;
-      seen[t.FirstURL] = 1; return true;
-    }).slice(0, 8).map(function (t) {
-      var text = stripTags(t.Text);
-      var split = text.indexOf(" - ");
-      return resultCard({
-        title: split > 0 ? text.slice(0, split) : text,
-        text: split > 0 ? text.slice(split + 3) : "",
-        url: t.FirstURL,
-        source: X.hostOf(t.FirstURL),
-        thumb: t.Icon && t.Icon.URL ? t.Icon.URL : ""
-      });
-    }).join("");
-    section("related").innerHTML = cards
-      ? '<h2 class="section-label">Related topics</h2>' + cards : "";
+    renderExplore57();
+    var count = (E57.dedupe ? E57.dedupe(localHits.concat(webHits)) : localHits.concat(webHits)).length;
+    if (!E57.needsFallback || E57.needsFallback(count)) pullPublicWeb();
+    else { publicState = "done"; renderExplore57(); }
   });
 
 
