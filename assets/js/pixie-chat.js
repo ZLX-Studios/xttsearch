@@ -47,7 +47,7 @@
       host: "api.x.ai", modelVar: "PIXIE_XAI_MODEL",
       defaultModel: "grok-4-fast",
       keyStorage: "xttsearch.pixieXaiKey.v1",
-      prefix: "xai-", placeholder: "xai-…",
+      prefix: "xai- or grok_", placeholder: "xai-… (or grok_…)",
       quotaHint: "check your credits/limits at console.x.ai"
     },
     gemini: {
@@ -63,7 +63,7 @@
   function provider(id) { return PROVIDERS[id] || PROVIDERS.openai; }
   function detectProvider(key) {
     key = String(key || "");
-    if (/^xai-/.test(key)) return "xai";
+    if (/^(xai-|grok_)/.test(key)) return "xai";
     if (/^nvapi-/.test(key)) return "nvidia";
     if (/^(AQ\.|AIza)/.test(key)) return "gemini";
     if (/^sk-/.test(key)) return "openai";
@@ -431,7 +431,7 @@
       var prov = provider(selectedProvider());
       bubble("assistant", providerKey(prov.id)
         ? prov.label + " brain selected — your saved key (" + maskKey(providerKey(prov.id)) + ") is on."
-        : prov.label + " selected. Paste your " + prov.placeholder.replace("…", "") +
+        : prov.label + " selected. Paste your " + prov.placeholder.replace(/…/g, "") +
           " key below, or keep chatting on my free brain.");
     });
     var keyForm = document.querySelector("[data-key-form]");
@@ -448,7 +448,7 @@
       var detected = detectProvider(v);
       if (!detected) {
         bubble("assistant", "That doesn't look like an OpenAI (sk-), NVIDIA (nvapi-), " +
-          "Gemini (AQ. or AIza) or Grok (xai-) key. Nothing saved.");
+          "Gemini (AQ. or AIza) or Grok (xai- or grok_) key. Nothing saved.");
         return;
       }
       if (detected !== provId) {

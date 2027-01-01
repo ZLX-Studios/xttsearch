@@ -21,7 +21,7 @@ Free forever. **No sponsored results, ever.**
   model `meta/llama-3.3-70b-instruct` via
   `https://integrate.api.nvidia.com/v1/chat/completions`), **Google
   Gemini** (`AQ.…`, older `AIza…` also works, from aistudio.google.com/apikey, default
-  `gemini-3.8-flash`), **xAI Grok** (`xai-…` from
+  `gemini-3.8-flash`), **xAI Grok** (`xai-…`, newer `grok_…` also works, from
   [console.x.ai](https://console.x.ai), default `grok-4-fast` via
   `https://api.x.ai/v1/chat/completions`), or **OpenAI** (`sk-…` from
   platform.openai.com/api-keys, `gpt-4o-mini`). All four are
