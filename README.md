@@ -5,7 +5,7 @@ Free forever. **No sponsored results, ever.**
 
 ## What it is
 
-- **New tab page** (`/`) — minimal: XTT logo, a glowing frosted-glass
+- **New tab page** (`/`) — minimal: XTT logo, a glowing white frosted-glass
   search bar with live suggestions, a small two-star **Pixie** button
   (to `/pixie/`), and a small settings gear. Plain background, no pattern.
 - **Talk to Pixie** (`/pixie/`) — a real chat with Pixie: message bubbles,
@@ -119,10 +119,14 @@ Lavender Haze, Rose Quartz, Crimson Dusk, Forest Floor, Lime Punch — plus an
 editor with live sliders:
 
 - search-bar **glow color** (swatches + any custom color) and **glow intensity**
+- search-bar **glass style**: white **Frosted Glass** for everyone, or
+  **Liquid Glass** (translucent, specular, refractive) **only on iPhone** —
+  the option is disabled with a note on other devices
 - **frosted-glass blur** and **opacity**
 - wallpaper **blur**, **brightness**, **saturation**, and **vignette**
 
-The search bar is frosted glass (`backdrop-filter`) with a glow in your chosen
+The search bar is white frosted glass (`backdrop-filter`) — or Liquid Glass
+on iPhone — with a glow in your chosen
 color. Everything persists in `localStorage` (`xttsearch.settings.v1`),
 along with recent searches (`xttsearch.history.v1`).
 Nothing is sent to XTT.

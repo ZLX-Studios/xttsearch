@@ -8,7 +8,7 @@
   --glow:#8b5cf6; --glow-soft:rgba(139,92,246,.27); --glow-border:rgba(139,92,246,.64);
   --glow-shadow:0 0 38px rgba(139,92,246,.33),0 0 94px rgba(139,92,246,.18);
   --glow-shadow-focus:0 0 0 3px rgba(139,92,246,.39),0 0 60px rgba(139,92,246,.58),0 0 134px rgba(139,92,246,.23);
-  --glass-blur:16px; --glass-bg:rgba(22,22,28,.58); --glass-bg-strong:rgba(16,16,20,.80);
+  --glass-blur:16px; --glass-alpha:.58; --glass-bg:rgba(22,22,28,.58); --glass-bg-strong:rgba(16,16,20,.80);
   --wallpaper-filter:brightness(100%) saturate(120%) blur(0px);
   --vignette-alpha:.30;
   --wallpaper-bg:
@@ -78,21 +78,54 @@ body.no-shine .shine{animation:none; background-position:50% 0}
 .tagline strong{color:#d8ccff}
 
 .search-wrap{position:relative; max-width:680px; margin:0 auto; text-align:left}
-.search-box{ /* frosted glass with a customizable glow */
+.search-box{ /* white frosted glass with a customizable glow */
+  position:relative; isolation:isolate; overflow:hidden;
   display:flex; align-items:center; gap:10px; padding:6px 6px 6px 20px;
-  background:var(--glass-bg); border:1px solid var(--glow-border); border-radius:999px;
-  box-shadow:var(--glow-shadow),var(--shadow);
+  background:rgba(255,255,255,var(--glass-alpha));
+  border:1px solid rgba(255,255,255,.72); border-radius:999px;
+  box-shadow:var(--glow-shadow),var(--shadow),inset 0 1px 0 rgba(255,255,255,.85);
   backdrop-filter:blur(var(--glass-blur)) saturate(160%);
   -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(160%);
-  transition:box-shadow .25s ease,border-color .25s ease;
+  transition:box-shadow .25s ease,border-color .25s ease,background .25s ease;
 }
-.search-box:focus-within{border-color:var(--glow); box-shadow:var(--glow-shadow-focus),var(--shadow)}
-.search-box .search-icon{color:var(--muted); font-size:1.15rem; flex:none}
+.search-box:focus-within{border-color:var(--glow); box-shadow:var(--glow-shadow-focus),var(--shadow),inset 0 1px 0 rgba(255,255,255,.9)}
+.search-box .search-icon{color:#55555f; font-size:1.15rem; flex:none; position:relative; z-index:1}
 .search-box input{
-  flex:1; min-width:0; border:0; outline:0; background:transparent; color:var(--text);
-  font:inherit; font-size:1.06rem; padding:12px 0;
+  flex:1; min-width:0; border:0; outline:0; background:transparent; color:#191919;
+  font:inherit; font-size:1.06rem; padding:12px 0; position:relative; z-index:1;
 }
-.search-box input::placeholder{color:#777784}
+.search-box input::placeholder{color:#6d6d78}
+.search-box .search-go{position:relative; z-index:1}
+
+/* Liquid Glass (iPhone only, set in Settings): clearer, refractive-looking
+   translucency with a specular top highlight and a bright lower edge. */
+body.glass-liquid .search-box{
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,.10) 46%,rgba(255,255,255,.20)),
+    rgba(255,255,255,calc(var(--glass-alpha) * .42));
+  border-color:rgba(255,255,255,.78);
+  box-shadow:var(--glow-shadow),0 18px 44px rgba(0,0,0,.38),
+    inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.45),
+    inset 1px 0 0 rgba(255,255,255,.35),inset -1px 0 0 rgba(255,255,255,.35);
+  backdrop-filter:blur(calc(var(--glass-blur) + 10px)) saturate(195%) brightness(1.10) contrast(1.04);
+  -webkit-backdrop-filter:blur(calc(var(--glass-blur) + 10px)) saturate(195%) brightness(1.10) contrast(1.04);
+}
+body.glass-liquid .search-box::before{ /* specular highlight */
+  content:""; position:absolute; inset:1px 10px auto; height:48%; z-index:0;
+  border-radius:999px; pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.72),rgba(255,255,255,.06));
+  filter:blur(2px);
+}
+body.glass-liquid .search-box::after{ /* refracted lower edge */
+  content:""; position:absolute; inset:auto 14px 1px; height:34%; z-index:0;
+  border-radius:999px; pointer-events:none;
+  background:linear-gradient(0deg,rgba(255,255,255,.38),rgba(255,255,255,0));
+  filter:blur(3px);
+}
+body.glass-liquid .search-box:focus-within{
+  box-shadow:var(--glow-shadow-focus),0 18px 44px rgba(0,0,0,.38),
+    inset 0 1px 0 rgba(255,255,255,1),inset 0 -1px 0 rgba(255,255,255,.55);
+}
 .search-go{
   flex:none; border:0; border-radius:999px; padding:12px 24px; font-weight:800;
   color:#fff; background:linear-gradient(135deg,var(--violet),var(--violet-2));
@@ -297,6 +330,17 @@ kbd{border:1px solid var(--line); border-bottom-width:2px; border-radius:5px; pa
 .glow-grid{display:flex; flex-wrap:wrap; gap:10px; margin:0 0 8px}
 .glow-swatch{width:36px; height:36px; border-radius:50%; border:2px solid rgba(255,255,255,.25)}
 .glow-swatch.selected{border-color:#fff; transform:scale(1.14)}
+.glass-style-row{padding:6px 0 14px}
+.glass-style-row>span{display:block;margin-bottom:10px}
+.glass-style-row small{display:block;color:var(--muted);margin-top:2px}
+.glass-style-options{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:480px){.glass-style-options{grid-template-columns:1fr}}
+.glass-style-option{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);
+  border-radius:14px;padding:12px 14px;cursor:pointer;background:var(--grey)}
+.glass-style-option:has(input:checked){border-color:var(--glow);box-shadow:0 0 0 2px var(--glow-soft)}
+.glass-style-option input{width:18px;height:18px;margin-top:2px;accent-color:var(--glow);flex:none}
+.glass-style-option.disabled{opacity:.48;cursor:not-allowed}
+.glass-style-note{color:var(--muted);font-size:.86rem;margin:8px 0 0}
 .slider-row{padding:10px 0 2px; border-bottom:1px solid rgba(44,44,44,.7)}
 .slider-row label{display:flex; justify-content:space-between; align-items:baseline; gap:14px}
 .slider-row output{color:#d8ccff; font-weight:800; font-variant-numeric:tabular-nums}

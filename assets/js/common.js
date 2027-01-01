@@ -13,6 +13,7 @@
     glowIntensity: 60,   /* 0-100: search-bar glow strength */
     glassBlur: 16,       /* 0-32 px: frosted-glass blur */
     glassOpacity: 58,    /* 25-92 %: frosted-glass opacity */
+    glassStyle: "frosted", /* "frosted" (white) | "liquid" (iPhone only) */
     bgBlur: 0,           /* 0-24 px: wallpaper blur */
     brightness: 100,     /* 55-135 % */
     saturation: 120,     /* 40-200 % */
@@ -76,6 +77,18 @@
     var v = parseInt(m[1], 16);
     return "rgba(" + (v >> 16 & 255) + "," + (v >> 8 & 255) + "," + (v & 255) + "," + alpha + ")";
   }
+  /* Liquid Glass is an iPhone-only option (Apple's material, and Safari
+     on iPhone renders the backdrop refraction/highlights best). Detect
+     a real iPhone from the UA; iPad/Android/desktop get white frosted. */
+  function isIPhone(ua) {
+    var s = ua != null ? String(ua)
+      : (typeof navigator !== "undefined" ? String(navigator.userAgent || "") : "");
+    return /iPhone/.test(s);
+  }
+  function effectiveGlassStyle(s, ua) {
+    return (s && s.glassStyle === "liquid" && isIPhone(ua)) ? "liquid" : "frosted";
+  }
+
   function wallpaperCss(w) {
     if (w && w.solid) return "linear-gradient(" + w.solid + "," + w.solid + ")";
     var c = (w && w.colors) || WALLPAPERS[5].colors;
@@ -223,6 +236,7 @@
     out.glowIntensity = clamp(out.glowIntensity, 0, 100, DEFAULT_SETTINGS.glowIntensity);
     out.glassBlur = clamp(out.glassBlur, 0, 32, DEFAULT_SETTINGS.glassBlur);
     out.glassOpacity = clamp(out.glassOpacity, 25, 92, DEFAULT_SETTINGS.glassOpacity);
+    if (out.glassStyle !== "liquid") out.glassStyle = "frosted";
     out.bgBlur = clamp(out.bgBlur, 0, 24, DEFAULT_SETTINGS.bgBlur);
     out.brightness = clamp(out.brightness, 55, 135, DEFAULT_SETTINGS.brightness);
     out.saturation = clamp(out.saturation, 40, 200, DEFAULT_SETTINGS.saturation);
@@ -248,7 +262,11 @@
       "0 0 0 3px " + hexToRgba(s.glowColor, (0.18 + glow * 0.35).toFixed(3)) +
       ", 0 0 " + Math.round(18 + glow * 70) + "px " + hexToRgba(s.glowColor, (0.25 + glow * 0.55).toFixed(3)) +
       ", 0 0 " + Math.round(44 + glow * 150) + "px " + hexToRgba(s.glowColor, (glow * 0.38).toFixed(3)));
+    var glassStyle = effectiveGlassStyle(s);
+    document.body.setAttribute("data-glass-style", glassStyle);
+    document.body.classList.toggle("glass-liquid", glassStyle === "liquid");
     root.setProperty("--glass-blur", clamp(s.glassBlur, 0, 32, 16) + "px");
+    root.setProperty("--glass-alpha", (clamp(s.glassOpacity, 25, 92, 58) / 100).toFixed(3));
     root.setProperty("--glass-bg", "rgba(22,22,28," + (clamp(s.glassOpacity, 25, 92, 58) / 100) + ")");
     root.setProperty("--glass-bg-strong", "rgba(16,16,20," + Math.min(.96, clamp(s.glassOpacity, 25, 92, 58) / 100 + .22) + ")");
     root.setProperty("--wallpaper-filter",
@@ -434,6 +452,27 @@
         ';box-shadow:0 0 14px ' + hexToRgba(c, .8) + '" aria-label="Glow color ' + c + '"></button>';
     }).join("");
 
+    function glassStylePicker() {
+      var iphone = isIPhone();
+      var current = effectiveGlassStyle(settings);
+      function option(value, label, desc, disabled) {
+        return '<label class="glass-style-option' + (disabled ? " disabled" : "") + '">' +
+          '<input type="radio" name="xtt-glass-style" data-glass-style="' + value + '"' +
+          (current === value ? " checked" : "") + (disabled ? " disabled" : "") + ">" +
+          "<span><strong>" + label + "</strong><small>" + desc + "</small></span></label>";
+      }
+      return '<div class="glass-style-row"><span><strong>Search-bar glass</strong>' +
+        "<small>White frosted glass, or Liquid Glass on iPhone.</small></span>" +
+        '<div class="glass-style-options" role="radiogroup" aria-label="Search-bar glass style">' +
+        option("frosted", "Frosted Glass", "White, soft blur", false) +
+        option("liquid", "Liquid Glass",
+          iphone ? "Translucent, specular, refractive" : "Only available on iPhone",
+          !iphone) +
+        "</div>" +
+        (iphone ? "" : '<p class="glass-style-note">Liquid Glass is only available on iPhone.</p>') +
+        "</div>";
+    }
+
     function slider(key, label, min, max, unit) {
       return '<div class="slider-row"><label for="rng-' + key + '"><strong>' + label + "</strong>" +
         '<output data-out="' + key + '">' + settings[key] + unit + "</output></label>" +
@@ -455,6 +494,7 @@
       "<h3>Background — plain solids &amp; gradients</h3><div class=\"wp-grid\">" + wpRows + "</div>" +
       "<h3>Look editor</h3>" +
       '<p class="modal-note">Everything updates live behind this panel and is saved in this browser.</p>' +
+      glassStylePicker() +
       '<div class="glow-row"><span><strong>Search-bar glow color</strong>' +
       "<small>Pick a swatch or any color. The frosted-glass bar glows with it.</small></span>" +
       '<input type="color" data-glow-color value="' + settings.glowColor + '" aria-label="Custom glow color"></div>' +
@@ -506,6 +546,14 @@
         changed();
       });
     });
+    Array.prototype.forEach.call(wrap.querySelectorAll("[data-glass-style]"), function (radio) {
+      radio.addEventListener("change", function () {
+        var value = radio.getAttribute("data-glass-style");
+        if (value === "liquid" && !isIPhone()) return; /* iPhone only */
+        settings.glassStyle = value;
+        changed();
+      });
+    });
     Array.prototype.forEach.call(wrap.querySelectorAll("[data-range]"), function (range) {
       range.addEventListener("input", function () {
         var key = range.getAttribute("data-range");
@@ -531,7 +579,7 @@
       setGlow(this.value);
     });
     wrap.querySelector("[data-reset-look]").addEventListener("click", function () {
-      ["wallpaper", "glowColor", "glowIntensity", "glassBlur", "glassOpacity",
+      ["wallpaper", "glowColor", "glowIntensity", "glassBlur", "glassOpacity", "glassStyle",
        "bgBlur", "brightness", "saturation", "vignette"].forEach(function (k) {
         settings[k] = DEFAULT_SETTINGS[k];
       });
@@ -573,6 +621,7 @@
   var api = {
     BANGS: BANGS, WALLPAPERS: WALLPAPERS, GLOW_SWATCHES: GLOW_SWATCHES,
     DEFAULT_SETTINGS: DEFAULT_SETTINGS, wallpaperCss: wallpaperCss, hexToRgba: hexToRgba, clamp: clamp,
+    isIPhone: isIPhone, effectiveGlassStyle: effectiveGlassStyle,
     DEFAULT_SHORTCUTS: DEFAULT_SHORTCUTS,
     parseBang: parseBang, keywordUrl: keywordUrl,
     parseKeywordPath: parseKeywordPath, queryFromLocation: queryFromLocation,
