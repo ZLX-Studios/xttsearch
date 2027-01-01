@@ -743,7 +743,6 @@
     "Why don't scientists trust atoms? Because they make up everything.",
     "Why did the scarecrow win an award? He was outstanding in his field.",
     "What do you call a fish with no eyes? A fsh.",
-    "Why did the maths book look so sad? It had too many problems.",
     "What did the ocean say to the beach? Nothing — it just waved.",
     "Why don't skeletons ever fight each other? They don't have the guts.",
     "I used to hate facial hair, but then it grew on me.",
@@ -751,6 +750,16 @@
     "How does a fairy start a race? Ready, set, glow!",
     "Why did Pixie bring a ladder to XTT Search? To reach the top results — no sponsored shortcuts.",
     "What do you call a can opener that doesn't work? A can't opener."
+  ];
+  /* Math jokes live apart from the general rotation: Pixie only
+     tells one when the user explicitly asks for a math joke. */
+  var MATH_JOKES = [
+    "Why did the maths book look so sad? It had too many problems.",
+    "Why was six afraid of seven? Because seven eight nine.",
+    "What did the zero say to the eight? Nice belt!",
+    "Why do plants hate maths? It gives them square roots.",
+    "What do you call a number that can't keep still? A roamin' numeral.",
+    "Why did the two fours skip lunch? They already eight."
   ];
   var LAUGH_REPLIES = [
     "😂 Okay, that one got me. Another?",
@@ -761,6 +770,7 @@
   var jokeState = null; /* {stage, name, punchline, at} */
   var knockIndex = Math.floor(Math.random() * KNOCK_KNOCK.length);
   var oneLinerIndex = Math.floor(Math.random() * ONE_LINERS.length);
+  var mathJokeIndex = Math.floor(Math.random() * MATH_JOKES.length);
   var laughIndex = 0;
   var jokeTurns = 0; /* alternates knock-knock / one-liner for "a joke" */
   var JOKE_TTL_MS = 10 * 60 * 1000;
@@ -788,6 +798,11 @@
     if (jokeTurns++ % 2 === 0) return startPixieKnock();
     jokeState = { stage: "done", at: Date.now() };
     return jokeResult(ONE_LINERS[oneLinerIndex++ % ONE_LINERS.length]);
+  }
+  function tellMathJoke() {
+    jokeState = { stage: "done", at: Date.now() };
+    return jokeResult(MATH_JOKES[mathJokeIndex++ % MATH_JOKES.length],
+                      ["Tell me another math joke", "Tell me a joke"]);
   }
   function knownKnock(name) {
     var n = normJoke(name);
@@ -852,11 +867,20 @@
       (/\b(tell|give|gimme|say|got|know|do|make|another|more|funny|cheer)\b[^?]*\bjokes?\b/.test(norm) ||
        /^jokes?$/.test(norm) || /\bmake me laugh\b/.test(norm) ||
        /\bcheer me up\b/.test(norm) || /\bsomething funny\b/.test(norm));
+    /* Math jokes are opt-in only: the request itself must name
+       math/maths (or a branch of it), e.g. "tell me a math joke",
+       "another maths joke" or "a joke about algebra". A plain
+       "tell me a joke" never draws from MATH_JOKES. */
+    var wantsMathJoke = !informational &&
+      (/\b(math|maths|mathematics|algebra|geometry|calculus|arithmetic)[ -]+(themed[ -]+)?jokes?\b/.test(norm) ||
+       /\bjokes?\s+about\s+(math|maths|mathematics|algebra|geometry|calculus|arithmetic)\b/.test(norm));
     /* Mid-punchline, only an exact fresh request restarts the joke —
        a punchline that merely mentions "another joke" still lands. */
-    if (wantsJoke && (stage !== "awaiting-user-punchline" ||
-        /^(tell|give|gimme) me (a |another )?joke$/.test(norm) ||
-        /^(another|one more) joke$/.test(norm))) return tellJoke();
+    var freshRequest = stage !== "awaiting-user-punchline" ||
+      /^(tell|give|gimme) me (a |another )?(math|maths|mathematics|algebra|geometry|calculus|arithmetic)? ?joke$/.test(norm) ||
+      /^(another|one more) (math|maths|mathematics|algebra|geometry|calculus|arithmetic)? ?joke$/.test(norm);
+    if (wantsMathJoke && freshRequest) return tellMathJoke();
+    if (wantsJoke && freshRequest) return tellJoke();
 
     if (stage === "awaiting-whos-there" || stage === "awaiting-name-who") {
       if (/^(i don'?t know|dunno|what|huh|and|go on|then what)$/.test(norm)) {

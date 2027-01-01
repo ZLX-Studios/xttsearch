@@ -118,7 +118,7 @@
     [/who are you|your name/i, "I'm Pixie, XTT Search's tiny AI fairy. I know XTT's products by heart and I crunch numbers like a champ."],
     [/thank/i, "Anytime! That's what the sparkles are for."],
     [/bye|goodbye/i, "Bye! I'll be here, hovering."],
-    [/joke/i, "Why did the search engine break up with the sponsored result? It was tired of being sold a relationship. …I'll stick to maths."],
+    [/joke/i, "Why did the search engine break up with the sponsored result? It was tired of being sold a relationship."],
     [/love you/i, "Aww. I love you too, in a strictly platonic fairy way."],
     [/dumb|stupid|useless/i, "Rude. Accurate about my current brain size, but rude. Bring your own API key (OpenAI, NVIDIA, Gemini or Grok) and I'll be devastatingly smart."]
   ];
@@ -181,6 +181,8 @@
     "updates XTT apps). Paper Clash is a game, NOT the band The Clash. " +
     "MNGamez's YouTube is @MNGamez; XTT's is @xtt57. If you don't know, say so " +
     "honestly instead of inventing. Never claim to be human. " +
+    "Only tell a math joke when the user explicitly asks for a math joke; " +
+    "a general joke request gets a non-math joke. " +
     "For mature or explicit sexual topics, reply only: \"Sorry, I'm unable " +
     "to help with mature topics. If there's anything else you'd like to know, " +
     "feel free to ask! Think this was blocked by mistake? Contact XTT at " +
