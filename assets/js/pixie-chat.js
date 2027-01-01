@@ -370,6 +370,7 @@
       if (!text || busy) return;
       busy = true;
       history.push({ role: "user", content: text });
+      if (window.XTTExplore57) window.XTTExplore57.record(text);
       bubble("user", text);
       save();
       var typing = bubble("assistant", "Pixie is thinking…");

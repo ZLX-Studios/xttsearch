@@ -268,6 +268,7 @@
     var h = getHistory().filter(function (x) { return x.toLowerCase() !== q.toLowerCase(); });
     h.unshift(q);
     writeJSON(HISTORY_KEY, h.slice(0, 20));
+    if (window.XTTExplore57) window.XTTExplore57.record(q);
   }
   function clearHistory() { writeJSON(HISTORY_KEY, []); }
 
@@ -469,7 +470,7 @@
       '<button type="button" class="btn ghost" data-reset-look>Reset look</button></div>' +
       "<h3>Search</h3>" +
       toggle("suggestions", "Suggestions", "From your recent searches and Wikipedia. Nothing is sent to XTT.") +
-      toggle("saveHistory", "Save recent searches", "Stored only in this browser.") +
+      toggle("saveHistory", "Save recent searches", "Stored in this browser. Anonymized topics power explore57 on xtt.one.") +
       toggle("openInNewTab", "Open results in a new tab", "") +
       '<div class="setting-actions">' +
       '<button type="button" class="btn ghost" data-clear-history>Clear recent searches</button></div>' +
