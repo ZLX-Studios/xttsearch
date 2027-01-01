@@ -925,7 +925,7 @@
      words safe: Middlesex, sextant, Essex, breast cancer, nude
      lipstick, a pet cat, sex education and sexual health all pass. */
   var MATURE_REPLY = "Sorry, I'm unable to help with mature topics. " +
-    "If there's anything else you'd like to know, feel free to ask! " +
+    "If there's anything else you'd like to know, feel free to ask!\n\n" +
     "Think this was blocked by mistake? Contact XTT at " +
     "helloitsmilan_@xtt.one or submit a ticket and we'll take a look.";
   var MATURE_TICKET_URL = "mailto:helloitsmilan_@xtt.one?subject=" +
