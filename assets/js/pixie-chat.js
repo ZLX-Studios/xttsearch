@@ -122,7 +122,15 @@
     [/love you/i, "Aww. I love you too, in a strictly platonic fairy way."],
     [/dumb|stupid|useless/i, "Rude. Accurate about my current brain size, but rude. Bring your own API key (OpenAI, NVIDIA, Gemini or Grok) and I'll be devastatingly smart."]
   ];
+  function matureReply(text) {
+    var P = (typeof window !== "undefined" && window.XTTPixie) || null;
+    return (P && P.isMatureTopic && P.isMatureTopic(text))
+      ? (P.MATURE_REPLY || "Sorry, I'm unable to help with mature topics.")
+      : null;
+  }
   function localReply(text, precomputedLocal) {
+    var mature = matureReply(text);
+    if (mature) return mature;
     var P = (typeof window !== "undefined" && window.XTTPixie) ||
             (typeof module !== "undefined" && module.exports && null);
     /* Local brain first (jokes/knock-knock are stateful and must not
@@ -272,6 +280,8 @@
     return label + " didn't answer (" + (err && err.message) + ") — switching to free brain";
   }
   function askWithFallback(history, text, opts) {
+    var mature = matureReply(text);
+    if (mature) return Promise.resolve({ reply: mature, notices: [], brain: "mature-filter" });
     opts = opts || {};
     var notices = [];
     function freeBrain() {
@@ -408,6 +418,11 @@
         busy = false;
         input.focus();
       };
+      var mature = matureReply(text);
+      if (mature) {
+        setTimeout(function () { done(mature); }, 350);
+        return;
+      }
       var P2 = window.XTTPixie;
       var local = P2 && P2.localAnswer ? P2.localAnswer(text) : null;
       var smallTalk = SMALL_TALK.some(function (pair) { return pair[0].test(text); });
@@ -491,7 +506,7 @@
     input.focus();
   }
 
-  var api = { localReply: localReply, apiUrl: apiUrl, askProxy: askProxy, askProvider: askProvider, askOpenAI: askOpenAI, askNvidia: askNvidia, askGemini: askGemini, askXai: askXai, askPollinations: askPollinations, askWithFallback: askWithFallback, noticeFor: noticeFor, openAiKey: openAiKey, saveOpenAiKey: saveOpenAiKey, providerKey: providerKey, saveProviderKey: saveProviderKey, selectedProvider: selectedProvider, saveSelectedProvider: saveSelectedProvider, detectProvider: detectProvider, PROVIDERS: PROVIDERS, maskKey: maskKey, SYSTEM_PROMPT: SYSTEM_PROMPT };
+  var api = { localReply: localReply, matureReply: matureReply, apiUrl: apiUrl, askProxy: askProxy, askProvider: askProvider, askOpenAI: askOpenAI, askNvidia: askNvidia, askGemini: askGemini, askXai: askXai, askPollinations: askPollinations, askWithFallback: askWithFallback, noticeFor: noticeFor, openAiKey: openAiKey, saveOpenAiKey: saveOpenAiKey, providerKey: providerKey, saveProviderKey: saveProviderKey, selectedProvider: selectedProvider, saveSelectedProvider: saveSelectedProvider, detectProvider: detectProvider, PROVIDERS: PROVIDERS, maskKey: maskKey, SYSTEM_PROMPT: SYSTEM_PROMPT };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") {
     window.XTTPixieChat = api;

@@ -939,6 +939,9 @@
     /\b(sex|sexual|sexy)\b/i,
     /\b(undress|strip) (for me|yourself|naked|now)\b/i,
     /\b(talk|chat|roleplay|role-play) (dirty|sexy|naughty)\b/i,
+    /\b(mature|adult|explicit|naughty) (topics?|content|stuff|things?|talk|chat|jokes?|stories|story|roleplay|only)\b/i,
+    /(^|\s)18\+(?=$|[\s?.!,])/i,
+    /\b(explicit|naughty)\b/i,
     /\b(be|get) (my )?(girlfriend|boyfriend) (and|then)? ?(talk dirty|sext)\b/i
   ];
   function isMatureTopic(q) {
