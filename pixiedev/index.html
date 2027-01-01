@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixie Dev — train your own Pixie · XTT Search</title>
+<meta name="description" content="Pixie Dev is a custom tiny AI you train non-stop in your browser: teach Q&A, patterns and intents until she can do simple tasks. No backend, no keys. Free forever.">
+<meta name="theme-color" content="#050505">
+<link rel="icon" type="image/png" href="/assets/img/xtt-logo-transparent.png">
+<link rel="stylesheet" href="/assets/css/main.css?v=19">
+<style>
+.dev-stats{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center;color:var(--muted);font-size:.92rem;margin:6px 0}
+.dev-stats strong{color:var(--text)}
+.dev-progress{height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin:8px auto 16px;max-width:520px}
+.dev-progress div{height:100%;width:0;background:linear-gradient(90deg,var(--violet),#e879f9);transition:width .4s}
+.dev-meta{font-size:.72rem;color:var(--muted);margin-top:6px}
+.dev-panel{margin-top:18px;background:var(--glass-bg);border:1px solid rgba(217,70,239,.45);border-radius:var(--radius);padding:18px}
+.dev-panel h2{margin:0 0 6px;font-size:1.15rem}
+.dev-panel p{color:var(--muted);line-height:1.55;font-size:.92rem}
+.dev-form{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.dev-form input,.dev-form select,.dev-form textarea{border:1px solid var(--line);border-radius:12px;background:var(--grey);color:var(--text);padding:11px 14px;font:inherit;width:100%;box-sizing:border-box}
+.dev-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.dev-rule{padding:8px 0;border-bottom:1px solid var(--line);font-size:.92rem;line-height:1.5;overflow-wrap:anywhere}
+.dev-forget{padding:2px 10px;font-size:.8rem;margin-left:6px}
+.dev-log{font-size:.86rem;line-height:1.7;color:var(--muted);max-height:220px;overflow:auto}
+.dev-scroll{max-height:300px;overflow:auto}
+</style>
+</head>
+<body data-wallpaper="violet-void">
+<header class="topbar">
+  <a class="brand" href="/" aria-label="XTT Search home">
+    <img src="/assets/img/xtt-logo-transparent.png" alt="XTT">
+    <span class="brand-word">SEARCH</span>
+  </a>
+  <div class="top-actions">
+    <a class="btn ghost" href="/pixie/">Pixie</a>
+    <a class="btn ghost" href="/">Search</a>
+  </div>
+</header>
+
+<main class="chat-main">
+  <h1 class="chat-title"><span class="shine">Pixie Dev</span></h1>
+  <p class="chat-sub">A custom tiny AI you train yourself — non-stop, in your
+     browser, no backend. Teach her until she can do simple tasks.</p>
+  <p class="dev-stats" data-dev-level>Level 1</p>
+  <div class="dev-progress"><div data-dev-bar></div></div>
+  <div class="dev-stats" data-dev-stats></div>
+
+  <section class="chat-panel" aria-label="Chat with Pixie Dev">
+    <div class="chat-log" data-dev-log aria-live="polite"></div>
+    <div class="pixie-chips chat-suggest">
+      <button type="button" class="pixie-chip" data-dev-suggest="knock knock">knock knock</button>
+      <button type="button" class="pixie-chip" data-dev-suggest="15% of 200">15% of 200</button>
+      <button type="button" class="pixie-chip" data-dev-suggest="What is Paper Clash?">What is Paper Clash?</button>
+      <button type="button" class="pixie-chip" data-dev-suggest="100 km in miles">100 km in miles</button>
+      <button type="button" class="pixie-chip" data-dev-suggest="flip a coin">flip a coin</button>
+    </div>
+    <form class="chat-form" data-dev-form autocomplete="off">
+      <input type="text" data-dev-input placeholder="Talk to Pixie Dev…" aria-label="Message Pixie Dev" maxlength="500">
+      <button type="submit" class="search-go">Send</button>
+      <button type="button" class="btn ghost" data-dev-clear>Clear</button>
+    </form>
+    <p class="pixie-fine">Wrong answer? Reply “no, the answer is …” and she learns it on the spot.</p>
+  </section>
+
+  <section class="dev-panel" aria-label="Train Pixie Dev">
+    <h2>🧠 Training</h2>
+    <p><strong>Q&amp;A</strong> — exact-ish question → answer.
+       <strong>Pattern</strong> — use <code>*</code> as a wildcard, reply with <code>$1</code>
+       (e.g. <code>my name is *</code> → <code>Hi $1!</code>).
+       <strong>Intent</strong> — keywords; if enough appear, she answers.</p>
+    <form class="dev-form" data-teach-form autocomplete="off">
+      <div class="dev-row">
+        <select data-teach-type aria-label="Lesson type" style="flex:0 0 150px">
+          <option value="qa">Q&amp;A</option>
+          <option value="pattern">Pattern (*)</option>
+          <option value="intent">Intent keywords</option>
+        </select>
+        <input type="text" data-teach-trigger placeholder="Question / pattern / keywords" aria-label="Trigger" maxlength="300" style="flex:1">
+      </div>
+      <input type="text" data-teach-answer placeholder="What should Pixie Dev say?" aria-label="Answer" maxlength="600">
+      <div class="dev-row">
+        <button type="submit" class="btn">Teach her</button>
+        <button type="button" class="btn ghost" data-dev-autotrain>⚡ Auto-train starter pack</button>
+      </div>
+    </form>
+    <div class="dev-row">
+      <button type="button" class="btn ghost" data-dev-export>Export training (.json)</button>
+      <label class="btn ghost" style="cursor:pointer">Import training
+        <input type="file" accept="application/json,.json" data-dev-import hidden>
+      </label>
+      <button type="button" class="btn ghost" data-dev-wipe>Wipe brain</button>
+    </div>
+    <p class="pixie-fine">Training lives in this browser's localStorage only.
+       Nothing is sent to XTT. Export to back her up or share her brain.</p>
+  </section>
+
+  <section class="dev-panel" aria-label="Learned lessons">
+    <h2>📚 What she knows</h2>
+    <div class="dev-scroll" data-dev-rules></div>
+  </section>
+
+  <section class="dev-panel" aria-label="Training log">
+    <h2>📈 Training log</h2>
+    <div class="dev-log" data-dev-trainlog></div>
+  </section>
+</main>
+
+<footer class="footer">
+  XTT Search · Free forever · No sponsored results<br>
+  <a href="/">New tab</a> · <a href="/pixie/">Pixie</a> ·
+  <a href="/pixielegacy/">Pixie Legacy</a> · <a href="https://xtt.one">xtt.one</a>
+  <br><span>an XTT thing</span>
+</footer>
+
+<script src="/assets/js/common.js?v=19"></script>
+<script src="/assets/js/pixie.js?v=19"></script>
+<script src="/assets/js/pixie-dev.js?v=19"></script>
+<script src="/assets/js/pixie-dev-ui.js?v=19"></script>
+</body>
+</html>

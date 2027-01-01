@@ -36,6 +36,7 @@ Free forever. **No sponsored results, ever.**
   says so, and falls back — using an NVIDIA key from a website may
   need the optional Cloudflare Worker proxy in `worker/` (wired via
   `window.PIXIE_API_URL`; see `worker/README.md`).
+- **Pixie Dev** (`/pixiedev/`) — a custom trainable Pixie: teach Q&A, `*` patterns and intent keywords, correct her in chat, auto-train starter pack, stats/log, import/export training JSON. All localStorage, no backend.
 - **Pixie Legacy** (`/pixielegacy/`) — the OG Pixie, preserved as-is:
   same chat, tiny local brain only (frozen snapshot), no Pollinations,
   no external brain, nothing leaves the browser.

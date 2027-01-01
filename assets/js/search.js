@@ -212,7 +212,9 @@
   /* Local tricks (calculator / units / dates) answer instantly,
      before any network source comes back. */
   var local = Pixie.localAnswer(q);
-  if (local) renderPixie(Pixie.composeAnswer(q, null, null));
+  /* Pass the precomputed local answer: re-running localAnswer would
+     advance Pixie's knock-knock joke state a second time. */
+  if (local) renderPixie(Pixie.composeAnswer(q, null, null, local));
   else section("pixie").innerHTML =
     '<h2 class="section-label">Pixie</h2>' + Pixie.cardHtml("thinking");
 

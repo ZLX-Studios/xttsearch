@@ -705,8 +705,229 @@
     return null;
   }
 
+  /* ---------- jokes, including the knock-knock dance ----------
+     Local mode used to die here: "knock knock" / "who's there?"
+     matched nothing, fell through to the flaky free brain, and came
+     back as "beyond my tiny local brain". Jokes are a multi-turn
+     dance, so this keeps a little state between messages:
+       Pixie knocks:  "Knock knock." -> "Who's there?" -> "Lettuce."
+                      -> "Lettuce who?" -> punchline.
+       User knocks:   "Knock knock" -> Pixie: "Who's there?"
+                      -> "Boo" -> Pixie: "Boo who?" -> punchline
+                      -> Pixie laughs.
+     Only replies that fit the current step are claimed; anything
+     else returns null so maths/XTT questions still work mid-joke
+     (and the joke can still be finished afterwards). State expires
+     after 10 minutes, and a bare "who's there?" / known "<name>
+     who?" recovers the flow even after a page reload. */
+  var KNOCK_KNOCK = [
+    ["Lettuce", "Lettuce in, it's freezing out here!"],
+    ["Boo", "Don't cry, it's only a joke!"],
+    ["Orange", "Orange you glad I didn't say banana?"],
+    ["Atch", "Bless you!"],
+    ["Tank", "You're welcome!"],
+    ["Wooden shoe", "Wooden shoe like to hear another joke?"],
+    ["Olive", "Olive you, and I miss you!"],
+    ["Canoe", "Canoe come out and play?"],
+    ["Donut", "Donut worry, be happy!"],
+    ["Muffin", "Muffin much — what's up with you?"],
+    ["Anita", "Anita break from all this knocking!"],
+    ["Ice cream", "Ice cream if you don't let me in!"],
+    ["Howard", "Howard I know? You're the one who knocked!"],
+    ["Interrupting cow", "MOO!"],
+    ["Ad", "Ad-ore me all you want — still no sponsored results!"],
+    ["Fairy", "Fairy nice to meet you. I'm Pixie, by the way!"]
+  ];
+  var ONE_LINERS = [
+    "Why did the search engine break up with the sponsored result? It was tired of being sold a relationship.",
+    "Why don't scientists trust atoms? Because they make up everything.",
+    "Why did the scarecrow win an award? He was outstanding in his field.",
+    "What do you call a fish with no eyes? A fsh.",
+    "Why did the maths book look so sad? It had too many problems.",
+    "What did the ocean say to the beach? Nothing — it just waved.",
+    "Why don't skeletons ever fight each other? They don't have the guts.",
+    "I used to hate facial hair, but then it grew on me.",
+    "What did one wall say to the other wall? I'll meet you at the corner.",
+    "How does a fairy start a race? Ready, set, glow!",
+    "Why did Pixie bring a ladder to XTT Search? To reach the top results — no sponsored shortcuts.",
+    "What do you call a can opener that doesn't work? A can't opener."
+  ];
+  var LAUGH_REPLIES = [
+    "😂 Okay, that one got me. Another?",
+    "🤣 Ha! Classic. Want another one, or is it my turn to knock?",
+    "😂 Terrible. Wonderful. Terrible. Say “another joke” and I'll retaliate.",
+    "🤣 You may enter. That punchline earned it."
+  ];
+  var jokeState = null; /* {stage, name, punchline, at} */
+  var knockIndex = Math.floor(Math.random() * KNOCK_KNOCK.length);
+  var oneLinerIndex = Math.floor(Math.random() * ONE_LINERS.length);
+  var laughIndex = 0;
+  var jokeTurns = 0; /* alternates knock-knock / one-liner for "a joke" */
+  var JOKE_TTL_MS = 10 * 60 * 1000;
+
+  function jokeResult(text, followups) {
+    return { kind: "joke", headline: text, text: text,
+             sources: [{ label: "Pixie's joke book", url: "" }],
+             followups: followups || ["Tell me another joke", "Tell me a knock knock joke"] };
+  }
+  function resetJokeState() { jokeState = null; }
+  function normJoke(s) {
+    return collapseWs(String(s == null ? "" : s)
+      .replace(/[’‘]/g, "'").replace(/[*_~]/g, " "))
+      .toLowerCase().replace(/[.!?,;:]+$/g, "").trim();
+  }
+  function startPixieKnock() {
+    var pair = KNOCK_KNOCK[knockIndex++ % KNOCK_KNOCK.length];
+    jokeState = { stage: "awaiting-whos-there", name: pair[0],
+                  punchline: pair[1], at: Date.now() };
+    return jokeResult("Knock knock.", ["Who's there?"]);
+  }
+  function tellJoke() {
+    /* Alternate: one knock-knock dance, one one-liner, repeat —
+       "another joke" never just repeats the same line. */
+    if (jokeTurns++ % 2 === 0) return startPixieKnock();
+    jokeState = { stage: "done", at: Date.now() };
+    return jokeResult(ONE_LINERS[oneLinerIndex++ % ONE_LINERS.length]);
+  }
+  function knownKnock(name) {
+    var n = normJoke(name);
+    for (var i = 0; i < KNOCK_KNOCK.length; i++) {
+      if (normJoke(KNOCK_KNOCK[i][0]) === n) return KNOCK_KNOCK[i];
+    }
+    return null;
+  }
+
+  function jokeAnswer(q) {
+    var raw = collapseWs(q);
+    if (!raw) return null;
+    var norm = normJoke(raw);
+    if (jokeState && Date.now() - jokeState.at > JOKE_TTL_MS) jokeState = null;
+    var stage = jokeState && jokeState.stage;
+    var active = stage && stage !== "done";
+
+    /* Shelve an in-progress joke on request. */
+    if (active && /^(stop|never ?mind|forget it|cancel|not now)$/.test(norm)) {
+      jokeState = null;
+      return jokeResult("Okay, joke shelved. The door stays closed… for now.",
+                        ["Tell me a joke"]);
+    }
+    /* A whole knock-knock told in one message: just applaud it. */
+    if (/knock[ -]?knock/.test(norm) && /who('s| is)? there/.test(norm) &&
+        (norm.match(/\bwho\b/g) || []).length >= 2 &&
+        !/^(tell|give|say|do|got|know)\b/.test(norm)) {
+      jokeState = { stage: "done", at: Date.now() };
+      return jokeResult(LAUGH_REPLIES[laughIndex++ % LAUGH_REPLIES.length]);
+    }
+    /* Explicit requests restart cleanly, even mid-joke. */
+    if (/\bknock[ -]?knock\b/.test(norm) &&
+        (/\bjokes?\b/.test(norm) || /^(tell|give|say|do|start)\b/.test(norm))) {
+      return startPixieKnock();
+    }
+    if (/^knock[ ,-]*knock( pixie)?$/.test(norm)) {
+      jokeState = { stage: "awaiting-user-name", at: Date.now() };
+      return jokeResult("Who's there?", []);
+    }
+    /* "Knock knock, who's there?" in one breath: Pixie answers
+       with the name and waits for "<name> who?". */
+    if (/^knock[ ,-]*knock[ ,]+who('s| is)? there$/.test(norm)) {
+      var pair0 = KNOCK_KNOCK[knockIndex++ % KNOCK_KNOCK.length];
+      jokeState = { stage: "awaiting-name-who", name: pair0[0],
+                    punchline: pair0[1], at: Date.now() };
+      return jokeResult(pair0[0] + ".", [pair0[0] + " who?"]);
+    }
+    if (/^(who('s| is|se)? there|who'?s that|who dat)$/.test(norm)) {
+      if (stage === "awaiting-whos-there") {
+        jokeState.stage = "awaiting-name-who";
+        jokeState.at = Date.now();
+        return jokeResult(jokeState.name + ".", [jokeState.name + " who?"]);
+      }
+      /* Standalone (or after a reload): assume Pixie knocked. */
+      var pair = KNOCK_KNOCK[knockIndex++ % KNOCK_KNOCK.length];
+      jokeState = { stage: "awaiting-name-who", name: pair[0],
+                    punchline: pair[1], at: Date.now() };
+      return jokeResult(pair[0] + ".", [pair[0] + " who?"]);
+    }
+    var informational = /^(what|who|why|how|when|where|which|explain|define|calculate|tell me about)\b/.test(norm);
+    var wantsJoke = !informational &&
+      (/\b(tell|give|gimme|say|got|know|do|make|another|more|funny|cheer)\b[^?]*\bjokes?\b/.test(norm) ||
+       /^jokes?$/.test(norm) || /\bmake me laugh\b/.test(norm) ||
+       /\bcheer me up\b/.test(norm) || /\bsomething funny\b/.test(norm));
+    /* Mid-punchline, only an exact fresh request restarts the joke —
+       a punchline that merely mentions "another joke" still lands. */
+    if (wantsJoke && (stage !== "awaiting-user-punchline" ||
+        /^(tell|give|gimme) me (a |another )?joke$/.test(norm) ||
+        /^(another|one more) joke$/.test(norm))) return tellJoke();
+
+    if (stage === "awaiting-whos-there" || stage === "awaiting-name-who") {
+      if (/^(i don'?t know|dunno|what|huh|and|go on|then what)$/.test(norm)) {
+        return stage === "awaiting-whos-there"
+          ? jokeResult("You're supposed to say “Who's there?” — go on, try it.", ["Who's there?"])
+          : jokeResult("Now you say “" + jokeState.name + " who?” — that's the fun part.",
+                       [jokeState.name + " who?"]);
+      }
+    }
+    if (stage === "awaiting-name-who") {
+      var m = norm.match(/^(.{1,40}?)[ ,]+who$/);
+      if (m) {
+        var punch = jokeState.punchline;
+        jokeState = { stage: "done", at: Date.now() };
+        return jokeResult(punch);
+      }
+      return null; /* not the expected line — let other brains try */
+    }
+    if (stage === "awaiting-user-name") {
+      /* The user's knock-knock name: a short phrase, not a question
+         or a greeting. Longer stuff falls through untouched. */
+      if (/^(hi|hello|hey|thanks|thank you|bye)$/.test(norm)) return null;
+      if (!informational && norm.split(" ").length <= 4 &&
+          /^[a-z][a-z' -]*$/.test(norm)) {
+        var name = raw.replace(/[.!?,;:]+$/g, "").trim();
+        name = name.charAt(0).toUpperCase() + name.slice(1);
+        jokeState = { stage: "awaiting-user-punchline", name: name, at: Date.now() };
+        return jokeResult(name + " who?", []);
+      }
+      return null;
+    }
+    if (stage === "awaiting-user-punchline") {
+      /* Whatever they say next is the punchline — unless they
+         clearly abandoned the joke for a real question. */
+      if (informational || /^(hi|hello|hey|thanks|thank you|bye)$/.test(norm) ||
+          /^[\d\s+\-*/x().%]+$/.test(norm)) return null;
+      jokeState = { stage: "done", at: Date.now() };
+      return jokeResult(LAUGH_REPLIES[laughIndex++ % LAUGH_REPLIES.length]);
+    }
+    /* Bare "<known name> who?" with no state (e.g. after reload). */
+    var bare = norm.match(/^(.{1,40}?)[ ,]+who$/);
+    if (bare) {
+      var known = knownKnock(bare[1]);
+      if (known) {
+        jokeState = { stage: "done", at: Date.now() };
+        return jokeResult(known[1]);
+      }
+    }
+    /* Follow-ups right after a joke lands. */
+    if (stage === "done") {
+      if (/^(another( one| joke)?|one more|more|again|next( one)?|yes|yeah|yep|ok|okay|sure|please)$/.test(norm)) {
+        return tellJoke();
+      }
+      if (/^(ha+|lol|lmao|😂+|🤣+|good one|nice one|that('s| is) (funny|good|terrible|awful))$/.test(norm)) {
+        jokeState.at = Date.now();
+        return jokeResult("😄 I have more where that came from. Say “another joke”.");
+      }
+    }
+    return null;
+  }
+
   function localAnswer(q, now) {
-    return xttAnswer(q) || tryCalculator(q) || tryConversion(q) || tryDate(q, now);
+    var joke = jokeAnswer(q);
+    if (joke) return joke;
+    var other = xttAnswer(q) || tryCalculator(q) || tryConversion(q) ||
+                tryDate(q, now);
+    /* A real local answer ends the "another one?" window, so a stray
+       "yes" later doesn't summon a joke out of nowhere. An active
+       knock-knock, though, survives side questions. */
+    if (other && jokeState && jokeState.stage === "done") jokeState = null;
+    return other;
   }
 
   /* ---------- compose Pixie's answer from live sources ---------- */
@@ -748,7 +969,7 @@
     }
     /* Local tricks: the body is the whole answer ("15% of 200 is 30."),
        the headline is just the number/date again. */
-    if (local && (kind === "calculator" || kind === "conversion" || kind === "date")) {
+    if (local && (kind === "calculator" || kind === "conversion" || kind === "date" || kind === "joke")) {
       return asSentence(body);
     }
     /* Source abstracts (Wikipedia/DuckDuckGo): the title is metadata,
@@ -768,8 +989,10 @@
 
   /* ddg: DuckDuckGo Instant Answer JSON (or null).
      wiki: top Wikipedia page {title, extract, fullurl} (or null). */
-  function composeAnswer(q, ddg, wiki) {
-    var local = localAnswer(q);
+  function composeAnswer(q, ddg, wiki, precomputedLocal) {
+    /* Callers that already ran localAnswer pass it in: joke state
+       must advance exactly once per message, never twice. */
+    var local = arguments.length >= 4 ? precomputedLocal : localAnswer(q);
     var topic = definitionTopic(q);
     var sources = [], followups = [], headline = "", body = "", kind = "answer";
 
@@ -919,6 +1142,8 @@
     avatarSvg: avatarSvg, evaluate: evaluate, tryCalculator: tryCalculator,
     tryConversion: tryConversion, tryDate: tryDate, parseDateText: parseDateText,
     definitionTopic: definitionTopic, localAnswer: localAnswer,
+    jokeAnswer: jokeAnswer, resetJokeState: resetJokeState,
+    KNOCK_KNOCK: KNOCK_KNOCK, ONE_LINERS: ONE_LINERS,
     xttAnswer: xttAnswer, XTT_KB: XTT_KB,
     composeAnswer: composeAnswer, composeText: composeText, asSentence: asSentence, cardHtml: cardHtml, typeText: typeText,
     stopTyping: stopTyping, greetingFor: greetingFor, greetingHtml: greetingHtml,

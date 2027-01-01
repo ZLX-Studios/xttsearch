@@ -122,15 +122,20 @@
     [/love you/i, "Aww. I love you too, in a strictly platonic fairy way."],
     [/dumb|stupid|useless/i, "Rude. Accurate about my current brain size, but rude. Bring your own API key (OpenAI, NVIDIA, Gemini or Grok) and I'll be devastatingly smart."]
   ];
-  function localReply(text) {
+  function localReply(text, precomputedLocal) {
     var P = (typeof window !== "undefined" && window.XTTPixie) ||
             (typeof module !== "undefined" && module.exports && null);
+    /* Local brain first (jokes/knock-knock are stateful and must not
+       be shadowed by the small-talk one-liners). Callers that already
+       ran localAnswer pass it in so joke state advances exactly once
+       per message — checking-then-replying used to double-advance. */
+    var local = arguments.length >= 2 ? precomputedLocal
+      : (P && P.localAnswer ? P.localAnswer(text) : null);
+    if (local && P) {
+      return P.composeText(local, local.kind, local.headline, local.text, text);
+    }
     for (var i = 0; i < SMALL_TALK.length; i++) {
       if (SMALL_TALK[i][0].test(text)) return SMALL_TALK[i][1];
-    }
-    if (P && P.localAnswer) {
-      var local = P.localAnswer(text);
-      if (local) return P.composeText(local, local.kind, local.headline, local.text, text);
     }
     return "That one's beyond my tiny local brain. " +
       "I can still do maths (try “10x100”), conversions (“100 km in miles”), dates, " +
@@ -404,7 +409,7 @@
       var smallTalk = SMALL_TALK.some(function (pair) { return pair[0].test(text); });
       if (local || smallTalk) {
         /* XTT / maths / dates / greetings: instant, saves free-brain quota */
-        setTimeout(function () { done(localReply(text)); }, 350);
+        setTimeout(function () { done(localReply(text, local)); }, 350);
       } else {
         askWithFallback(history, text, { key: key, provider: provId, url: url }).then(function (res) {
           done(res.reply, res.notices);
@@ -424,6 +429,7 @@
     var clear = document.querySelector("[data-chat-clear]");
     if (clear) clear.addEventListener("click", function () {
       history = []; save(); renderAll(); input.focus();
+      if (P && P.resetJokeState) P.resetJokeState();
     });
     if (providerSelect) providerSelect.addEventListener("change", function () {
       saveSelectedProvider(providerSelect.value);
