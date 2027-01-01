@@ -1,7 +1,8 @@
 /* XTT Search — results page, starring Pixie.
-   Pixie replaces the old Instant Answer card: she reads the DuckDuckGo
-   Instant Answer API + Wikipedia live, adds local calculator / unit /
-   date / definition tricks, and answers with sources cited.
+   explore57 is XTT's own search engine: the results section is our
+   explore57 index (XTT sites) + DuckDuckGo instant/related — no
+   Wikipedia in the results. Pixie herself still reads her sources
+   (DuckDuckGo + Wikipedia) for her answer card, KB/local first.
    No sponsored results. Google is never scraped — we only link to its
    plain Web tab (udm=14) when you choose it. */
 (function () {
@@ -56,27 +57,26 @@
       '<a class="btn" href="' + X.escapeHtml(X.googleWebUrl(q)) + '"' + target + ">Google Web (no sponsored) ↗</a>" +
       '<a class="btn ghost" href="https://duckduckgo.com/?q=' + X.enc(q) + '"' + target + ">DuckDuckGo ↗</a>" +
       '<a class="btn ghost" href="https://www.bing.com/search?q=' + X.enc(q) + '"' + target + ">Bing ↗</a>" +
-      '<a class="btn ghost" href="https://en.wikipedia.org/w/index.php?search=' + X.enc(q) + '"' + target + ">Wikipedia ↗</a>" +
       "</div>";
   }
 
   main.innerHTML =
     '<h1 class="query-title"><span class="shine">' + X.escapeHtml(q) + "</span></h1>" +
-    '<p class="query-sub"><strong>No sponsored results.</strong> Pixie reads DuckDuckGo and ' +
-    "Wikipedia live and answers with sources. For the full web, open Google's plain Web tab — linked, never scraped.</p>" +
+    '<p class="query-sub"><strong>No sponsored results.</strong> explore57 is XTT\'s own ' +
+    "search engine — results come from the explore57 index and DuckDuckGo. Pixie answers " +
+    "at the top. For the full web, open Google's plain Web tab — linked, never scraped.</p>" +
     '<div class="filter-row" role="group" aria-label="Filter results">' +
-    ["all", "pixie", "wikipedia", "related"].map(function (f, i) {
-      var label = { all: "All", pixie: "Pixie", wikipedia: "Wikipedia", related: "Related" }[f];
+    ["all", "pixie", "explore57", "related"].map(function (f, i) {
+      var label = { all: "All", pixie: "Pixie", explore57: "explore57", related: "Related" }[f];
       return '<button type="button" class="filter-chip" data-filter="' + f +
         '" aria-pressed="' + (i === 0) + '">' + label + "</button>";
     }).join("") + "</div>" +
     '<section data-section="pixie" aria-label="Pixie answer"></section>' +
-    '<section data-section="wikipedia" aria-label="Wikipedia results">' +
-    '<div class="skeleton" aria-hidden="true"><div class="bar short"></div><div class="bar"></div><div class="bar mid"></div></div></section>' +
+    '<section data-section="explore57" aria-label="explore57 results"></section>' +
     '<section data-section="related" aria-label="Related topics"></section>' +
     '<section data-section="web" aria-label="More on the web">' +
     '<h2 class="section-label">More on the web</h2><div class="card">' +
-    "<h3>Full web results</h3><p>Pixie answers from live sources and XTT Search shows encyclopedia results itself. " +
+    "<h3>Full web results</h3><p>explore57 indexes XTT itself; Pixie answers at the top. " +
     "For everything else, continue on a full search engine — the Google link opens its Web tab " +
     "(<code>udm=14</code>), the plain results view without sponsored blocks.</p>" +
     engineButtons() + "</div></section>";
@@ -107,6 +107,19 @@
       (item.text ? "<p>" + X.escapeHtml(item.text) + "</p>" : "") +
       "</article>";
   }
+
+
+  /* ---- explore57 results: XTT's own index, rendered instantly ---- */
+  (function renderExplore57() {
+    var hits = (window.XTTExplore57 && window.XTTExplore57.searchIndex)
+      ? window.XTTExplore57.searchIndex(q, 8) : [];
+    section("explore57").innerHTML = '<h2 class="section-label">explore57</h2>' + (hits.length
+      ? hits.map(function (h) {
+          return resultCard({ title: h.title, text: h.text, url: h.url, source: h.source });
+        }).join("")
+      : '<div class="card"><h3>Nothing in the explore57 index matches</h3>' +
+        "<p>explore57 indexes XTT itself — try an XTT thing, or use the full-web links below.</p></div>");
+  })();
 
   /* ---- Pixie: reads DuckDuckGo + Wikipedia live, answers with sources ---- */
   var officialHtml = "";
@@ -142,7 +155,8 @@
     "&format=json&no_html=1&no_redirect=1&skip_disambig=1&t=xttsearch")
     .catch(function () { return null; });
 
-  /* Wikipedia API (origin=* for CORS) — Pixie's other source + results */
+  /* Wikipedia API — Pixie's source only. Never rendered as results:
+     explore57 results are the XTT index + DuckDuckGo below. */
   var wikiPromise = fetchJson("https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*" +
     "&generator=search&gsrsearch=" + X.enc(q) + "&gsrlimit=8&gsrnamespace=0" +
     "&prop=extracts|info|pageimages&exintro=1&explaintext=1&exsentences=3" +
@@ -193,30 +207,6 @@
       ? '<h2 class="section-label">Related topics</h2>' + cards : "";
   });
 
-  wikiPromise.then(function (pages) {
-    if (pages === null) {
-      section("wikipedia").innerHTML =
-        '<h2 class="section-label">Wikipedia</h2><div class="card">' +
-        "<h3>Wikipedia is unreachable right now</h3>" +
-        "<p>The Wikipedia API did not respond. Pixie and the full-web links still work.</p></div>";
-      return;
-    }
-    if (!pages.length) {
-      section("wikipedia").innerHTML =
-        '<h2 class="section-label">Wikipedia</h2><div class="card">' +
-        "<h3>No Wikipedia articles match</h3><p>Try fewer words, or use the full-web links below.</p></div>";
-      return;
-    }
-    section("wikipedia").innerHTML = '<h2 class="section-label">Wikipedia</h2>' + pages.map(function (p) {
-      return resultCard({
-        title: p.title,
-        text: (p.extract || "").trim(),
-        url: p.fullurl || ("https://en.wikipedia.org/wiki/" + X.enc(p.title.replace(/ /g, "_"))),
-        source: "en.wikipedia.org",
-        thumb: p.thumbnail && p.thumbnail.source ? p.thumbnail.source : ""
-      });
-    }).join("");
-  });
 
   /* Pixie speaks once both sources have had their say (local answers
      already spoke; she only re-speaks if a source adds something). */

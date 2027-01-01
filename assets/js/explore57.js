@@ -45,6 +45,42 @@ function record(q){
   d.topics=prune(d.topics,24); d.total=(d.total||0)+1; d.updated=Date.now();
   write(d); return d;
 }
-window.XTTExplore57={record:record,read:read,categorize:categorize,topics:topics};
+/* explore57 index: XTT's own sites, searched locally. This is the
+   results index for XTT Search — no encyclopedia in the results. */
+var INDEX=[
+ {title:"XTT",url:"https://xtt.one/",source:"xtt.one",text:"XTT home — Chat, Docs, Create, Search, Developer and Account. Free forever.",keys:"xtt home website mngamez"},
+ {title:"XTTCHAT",url:"https://chat.xtt.one",source:"chat.xtt.one",text:"Chat with people on XTTCHAT.",keys:"xttchat chat message messages server friends"},
+ {title:"XTTDOCS",url:"https://docs.xtt.one/index/",source:"docs.xtt.one",text:"XTT documentation and articles, including direct57.",keys:"xttdocs docs documentation articles direct57 guide help"},
+ {title:"XTT Search",url:"https://search.xtt.one/",source:"search.xtt.one",text:"XTT's search engine and new-tab page. No sponsored results.",keys:"xtt search explore57 engine keyword pixie"},
+ {title:"Pixie",url:"https://search.xtt.one/pixie/",source:"search.xtt.one",text:"Talk to Pixie, the tiny AI inside XTT Search.",keys:"pixie ai chat assistant fairy"},
+ {title:"explore57",url:"https://xtt.one/explore57/",source:"xtt.one",text:"What's trending across XTT Search.",keys:"explore57 trending explore topics"},
+ {title:"XTTPLAY",url:"https://xtt.one/play/",source:"xtt.one",text:"Free games, including community games and Scheduled Scrolling.",keys:"xttplay games play scheduled scrolling community"},
+ {title:"Paper Clash",url:"https://xtt.one/games/paper-clash/",source:"xtt.one",text:"XTT's territory-claiming multiplayer game. Real players, no faces.",keys:"paper clash game multiplayer territory cube lite"},
+ {title:"Paper.io",url:"https://xtt.one/games/paper-io/",source:"xtt.one",text:"The original Paper.io, preserved via the Internet Archive.",keys:"paper io game archive voodoo"},
+ {title:"Scheduled Scrolling",url:"https://xtt.one/games/scheduled-scrolling/",source:"xtt.one",text:"Tap the good cards, dodge the alarms and guilt.",keys:"scheduled scrolling game cards"},
+ {title:"XTT Download",url:"https://download.xtt.one/",source:"download.xtt.one",text:"Download the XTT Launcher, Paper Clash, XTT App and more.",keys:"download launcher apk exe windows android install paper clash lite app"},
+ {title:"XTT Developer",url:"https://developer.xtt.one/",source:"developer.xtt.one",text:"The XTT developer portal. Registered developer account required.",keys:"developer portal api tools build"},
+ {title:"XTT Account",url:"https://accounts.xtt.one/",source:"accounts.xtt.one",text:"Make a free XTT Account and sign in across XTT.",keys:"account sign in signup register login authorize"},
+ {title:"XTTCREATE",url:"https://xtt.one/create",source:"xtt.one",text:"Video, photo, 3D and PCB creation. Coming soon.",keys:"xttcreate create video photo 3d pcb editor"},
+ {title:"XTT on YouTube",url:"https://youtube.com/@xtt57",source:"youtube.com/@xtt57",text:"XTT's YouTube channel.",keys:"youtube xtt57 video channel"},
+ {title:"MNGamez on YouTube",url:"https://youtube.com/@MNGamez",source:"youtube.com/@MNGamez",text:"MNGamez's personal YouTube channel.",keys:"mngamez youtube video channel music"}
+];
+function searchIndex(q,limit){
+  var words=String(q||"").toLowerCase().replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(function(w){return w.length>=2;});
+  if(!words.length)return[];
+  var phrase=words.join(" ");
+  return INDEX.map(function(e){
+    var hay=(e.title+" "+e.keys+" "+e.text).toLowerCase(),score=0;
+    if(hay.indexOf(phrase)!==-1)score+=10;
+    words.forEach(function(w){
+      if(e.title.toLowerCase().indexOf(w)!==-1)score+=5;
+      if(e.keys.indexOf(w)!==-1)score+=3;
+      else if(hay.indexOf(w)!==-1)score+=1;
+    });
+    return{title:e.title,url:e.url,source:e.source,text:e.text,score:score};
+  }).filter(function(e){return e.score>0;})
+    .sort(function(a,b){return b.score-a.score;}).slice(0,limit||8);
+}
+window.XTTExplore57={record:record,read:read,categorize:categorize,topics:topics,INDEX:INDEX,searchIndex:searchIndex};
 if(typeof module!=="undefined")module.exports=window.XTTExplore57;
 })();

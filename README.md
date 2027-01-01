@@ -55,8 +55,11 @@ Free forever. **No sponsored results, ever.**
     definition tricks, then answers playfully with a typing animation,
     **sources cited**, and follow-up question chips. Quick facts,
     official-site and related-topic cards still come from DuckDuckGo,
-  - article results from the Wikipedia API (`origin=*` for CORS),
-  - filter chips: All / Pixie / Wikipedia / Related,
+  - **explore57 results**: XTT's own search index (XTT sites, searched
+    locally in `assets/js/explore57.js`) plus DuckDuckGo instant/related.
+    No Wikipedia in the results section — Wikipedia is only one of
+    Pixie's answer sources, never a results list,
+  - filter chips: All / Pixie / explore57 / Related,
   - a "More on the web" card linking out to full search engines.
 
 ## No sponsored, honestly
@@ -64,7 +67,8 @@ Free forever. **No sponsored results, ever.**
 Google is **never scraped**. The Google link opens Google's plain **Web tab**
 (`https://www.google.com/search?q=…&udm=14`) — the web-results view without
 the sponsored blocks of the default tab. Everything XTT Search renders itself
-comes from the DuckDuckGo and Wikipedia APIs above. If Pixie's sources come
+comes from the explore57 index and the DuckDuckGo API above (Pixie's
+answer card may also cite Wikipedia as a source). If Pixie's sources come
 up empty for a query, she says so instead of faking an answer.
 
 ## Bang shortcuts
@@ -124,7 +128,8 @@ assets/css/main.css
 assets/js/common.js         settings, presets, bangs, suggestions, editor modal
 assets/js/pixie.js          Pixie: avatar, local tricks, answer composer, typing
 assets/js/newtab.js         minimal new tab: search bar + settings
-assets/js/search.js         Pixie + DuckDuckGo/Wikipedia results
+assets/js/search.js         Pixie + explore57/DuckDuckGo results
+assets/js/explore57.js      explore57 index + anonymized topic signals
 pixie/index.html            Talk to Pixie chat page
 assets/js/pixie-chat.js     chat UI, Pollinations brain, local fallback
 assets/js/pixie-config.js   brain config (free default, BYO OpenAI key, optional proxy)
