@@ -918,7 +918,56 @@
     return null;
   }
 
+  /* ---------- mature topics filter ----------
+     Runs before everything else (jokes, KB, providers): explicit
+     sexual requests get one polite refusal, never a source lookup
+     or an LLM call. Word boundaries + context patterns keep normal
+     words safe: Middlesex, sextant, Essex, breast cancer, nude
+     lipstick, a pet cat, sex education and sexual health all pass. */
+  var MATURE_REPLY = "Sorry, I'm unable to help with mature topics. " +
+    "If there's anything else you'd like to know, feel free to ask! " +
+    "Think this was blocked by mistake? Contact XTT at " +
+    "helloitsmilan_@xtt.one or submit a ticket and we'll take a look.";
+  var MATURE_TICKET_URL = "mailto:helloitsmilan_@xtt.one?subject=" +
+    encodeURIComponent("XTT ticket: Pixie mature-topic filter");
+  /* Legitimate phrases stripped before testing, so they never trip it. */
+  var MATURE_ALLOW = /\b(sex education|sexual health|sexual orientation|sexual harassment|sexual assault|sex chromosomes?|sex determination|gender reveal|breast cancer|breastfeeding|nude (lipstick|makeup|color|colour|shade|palette|heels|shoes)|naked eye|naked truth|strip mall|strip of|paper strip|comic strip|film strip|adult (education|learning|literacy|supervision)|mature (student|cheese|tree|plant|audience rating))\b/gi;
+  var MATURE_PATTERNS = [
+    /\b(porn|porno|pornography|pornographic|hentai|erotica|erotic|nsfw|onlyfans|camgirl|cam ?girl|sexting|sex ?tape|sex ?toy|sex ?chat|dirty talk|blow ?job|hand ?job|masturbat\w*|orgasm|fetish|bdsm|horny|aroused|stripper|strip club|prostitut\w*|escort service|adult (content|video|videos|movie|movies|film|films|site|sites|website|websites|entertainment)|xxx|18\+ (content|video|videos|movie|movies|site|sites))\b/i,
+    /\b(send|show|give|share|post|find|get|want|need|looking for)\b[^.?!]{0,30}\b(nudes?|naked|sexy|hot) (pics?|photos?|pictures?|images?|videos?|selfies?)\b/i,
+    /\b(nudes?|dick ?pics?|naked (pics?|photos?|pictures?|images?|videos?|woman|women|man|men|girl|girls|boy|boys|body|bodies))\b/i,
+    /\b(sex|sexual|sexy)\b/i,
+    /\b(undress|strip) (for me|yourself|naked|now)\b/i,
+    /\b(talk|chat|roleplay|role-play) (dirty|sexy|naughty)\b/i,
+    /\b(be|get) (my )?(girlfriend|boyfriend) (and|then)? ?(talk dirty|sext)\b/i
+  ];
+  function isMatureTopic(q) {
+    var s = String(q || "");
+    if (!s.trim()) return false;
+    var cleaned = s.replace(MATURE_ALLOW, " ");
+    for (var i = 0; i < MATURE_PATTERNS.length; i++) {
+      if (MATURE_PATTERNS[i].test(cleaned)) return true;
+    }
+    /* Obfuscation: p0rn, p.o.r.n, p o r n — compact distinctive terms
+       only, so innocent words containing letters never match. */
+    var compact = cleaned.toLowerCase()
+      .replace(/0/g, "o").replace(/1/g, "i").replace(/3/g, "e")
+      .replace(/4/g, "a").replace(/5/g, "s").replace(/@/g, "a")
+      .replace(/[^a-z]/g, "");
+    return /(porn|hentai|erotica|onlyfans|sexting|masturbat)/.test(compact) &&
+      cleaned.replace(/[^A-Za-z]/g, "").length <= compact.length + 8;
+  }
+  function matureAnswer() {
+    return { kind: "mature", headline: "", text: MATURE_REPLY,
+      sources: [
+        { label: "Submit a ticket", url: MATURE_TICKET_URL },
+        { label: "helloitsmilan_@xtt.one", url: "mailto:helloitsmilan_@xtt.one" }
+      ],
+      followups: [] };
+  }
+
   function localAnswer(q, now) {
+    if (isMatureTopic(q)) return matureAnswer();
     var joke = jokeAnswer(q);
     if (joke) return joke;
     var other = xttAnswer(q) || tryCalculator(q) || tryConversion(q) ||
@@ -969,7 +1018,7 @@
     }
     /* Local tricks: the body is the whole answer ("15% of 200 is 30."),
        the headline is just the number/date again. */
-    if (local && (kind === "calculator" || kind === "conversion" || kind === "date" || kind === "joke")) {
+    if (local && (kind === "calculator" || kind === "conversion" || kind === "date" || kind === "joke" || kind === "mature")) {
       return asSentence(body);
     }
     /* Source abstracts (Wikipedia/DuckDuckGo): the title is metadata,
@@ -1142,6 +1191,7 @@
     avatarSvg: avatarSvg, evaluate: evaluate, tryCalculator: tryCalculator,
     tryConversion: tryConversion, tryDate: tryDate, parseDateText: parseDateText,
     definitionTopic: definitionTopic, localAnswer: localAnswer,
+    isMatureTopic: isMatureTopic, matureAnswer: matureAnswer, MATURE_REPLY: MATURE_REPLY,
     jokeAnswer: jokeAnswer, resetJokeState: resetJokeState,
     KNOCK_KNOCK: KNOCK_KNOCK, ONE_LINERS: ONE_LINERS,
     xttAnswer: xttAnswer, XTT_KB: XTT_KB,

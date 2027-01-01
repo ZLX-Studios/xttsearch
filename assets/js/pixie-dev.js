@@ -183,6 +183,14 @@
   function ask(db, q) {
     q = String(q || "").trim();
     db.stats.asked++;
+    /* Mature filter first: trained rules/corrections can't bypass it. */
+    var PM = (typeof window !== "undefined" && window.XTTPixie) ||
+            (typeof module !== "undefined" && module.exports && module.exports._pixie);
+    if (PM && PM.isMatureTopic && PM.isMatureTopic(q)) {
+      db.stats.answered++;
+      save(db);
+      return { text: PM.MATURE_REPLY, kind: "mature", confidence: 100 };
+    }
     var correction = parseCorrection(q);
     if (correction && lastQuestion) {
       teach(db, "qa", lastQuestion, correction, "correction");

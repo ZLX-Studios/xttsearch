@@ -172,7 +172,11 @@
     "Paper Clash LITE from the website), and XTT Launcher (Android + Windows, " +
     "updates XTT apps). Paper Clash is a game, NOT the band The Clash. " +
     "MNGamez's YouTube is @MNGamez; XTT's is @xtt57. If you don't know, say so " +
-    "honestly instead of inventing. Never claim to be human.";
+    "honestly instead of inventing. Never claim to be human. " +
+    "For mature or explicit sexual topics, reply only: \"Sorry, I'm unable " +
+    "to help with mature topics. If there's anything else you'd like to know, " +
+    "feel free to ask! Think this was blocked by mistake? Contact XTT at " +
+    "helloitsmilan_@xtt.one or submit a ticket and we'll take a look.\"";
 
   function askProvider(history, providerId, key) {
     var prov = provider(providerId);
