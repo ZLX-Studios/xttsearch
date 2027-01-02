@@ -16,8 +16,10 @@ Free forever. **No sponsored results, ever.**
   per IP, so XTT/maths/conversion/date questions are answered instantly by
   her local brain first, and rate-limits/errors fall back to it gracefully.
   **Optional big-brain upgrade — bring your own key:** pick a provider
-  on the chat page and paste your own key — **Pixie Dev (XTT)**
-  (free XTT-hosted brain via `https://xttnotebook-main.vercel.app/api/chat`;
+  on the chat page and paste your own key — **Pixie Dev (Gemini via
+  XTT, suspended)** (Pixie APIs are suspended; replies were powered by
+  Google Gemini via an XTT proxy — Google's model, not XTT's own — at
+  `https://xttnotebook-main.vercel.app/api/chat`;
   keys from [api.xtt.one](https://api.xtt.one) by tier: `xtt_…` normal
   users, `xdev_…` Developer Accounts, `xtt.one_…` and `xapi_…`
   staff/verified/companies — `xapi_…` most powerful, `xtt.one_…` also

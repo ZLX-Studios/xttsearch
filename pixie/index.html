@@ -42,13 +42,16 @@
   </section>
 
   <details class="chat-connect">
-    <summary>Optional: bring your own key (Pixie Dev / NVIDIA Build / Gemini / Grok / OpenAI brain)</summary>
+    <summary>Optional: bring your own key (NVIDIA Build / Gemini / Grok / OpenAI brain)</summary>
     <p>By default Pixie runs on a free no-key brain (Pollinations) — nothing
        to set up. Want her smarter? Pick a provider, paste <strong>your
        own</strong> API key below, and she'll talk to it directly from your
        browser. No proxy, no workers.dev, nothing to deploy.</p>
     <ul class="chat-provider-list">
-      <li><strong>Pixie Dev (XTT)</strong> (free XTT-hosted brain) — get your
+      <li><strong>Pixie Dev (Gemini via XTT, suspended)</strong> —
+        Pixie APIs are suspended. Honest disclosure: those replies were
+        powered by <strong>Google Gemini</strong> through an XTT proxy;
+        Gemini is Google's model, not XTT's own. Existing keys at
         key at <a href="https://api.xtt.one">api.xtt.one</a>:
         <code>xtt_</code> for normal users, <code>xdev_</code> for Developer
         Accounts, <code>xtt.one_</code> and <code>xapi_</code> for
@@ -89,7 +92,7 @@
        switches to her free brain instead of going dumb.</p>
     <form data-key-form class="chat-api-form" autocomplete="off">
       <select data-provider aria-label="API provider">
-        <option value="pixiedev">Pixie Dev (XTT)</option>
+        <option value="pixiedev">Pixie Dev (Gemini via XTT, suspended)</option>
         <option value="nvidia">NVIDIA Build</option>
         <option value="gemini">Google Gemini</option>
         <option value="xai">xAI Grok</option>
@@ -117,6 +120,6 @@
 <script src="/assets/js/common.js?v=24"></script>
 <script src="/assets/js/pixie.js?v=25"></script>
 <script src="/assets/js/pixie-config.js?v=24"></script>
-<script src="/assets/js/pixie-chat.js?v=28"></script>
+<script src="/assets/js/pixie-chat.js?v=29"></script>
 </body>
 </html>

@@ -6,7 +6,7 @@
    first, Quota/rate-limit errors show a clear notice, then try the free
    Pollinations brain; local is only the last resort.
    Optional upgrade — bring your own key: the visitor picks a
-   provider (Pixie Dev (XTT) / OpenAI / NVIDIA Build / Google Gemini / xAI Grok) and pastes their
+   provider (Pixie Dev (Gemini via XTT, suspended) / OpenAI / NVIDIA Build / Google Gemini / xAI Grok) and pastes their
    own key on /pixie/; it lives only in their browser's localStorage
    and is sent only to that provider's API host. NVIDIA Build may
    block direct browser (CORS) calls — that failure is shown clearly
@@ -60,14 +60,14 @@
       quotaHint: "check your free-tier limits in Google AI Studio"
     },
     pixiedev: {
-      id: "pixiedev", label: "Pixie Dev (XTT)", brain: "Pixie Dev brain",
+      id: "pixiedev", label: "Pixie Dev (Gemini via XTT, suspended)", brain: "Gemini via XTT (suspended)",
       endpoint: "https://xttnotebook-main.vercel.app/api/chat",
       host: "xttnotebook-main.vercel.app", modelVar: "PIXIE_DEV_MODEL",
       defaultModel: "",
       keyStorage: "xttsearch.pixieDevKey.v1",
       prefix: "xtt_, xdev_, xtt.one_, xapi_ or pixiedev_",
       placeholder: "xtt_… / xdev_… / xtt.one_… / xapi_…",
-      quotaHint: "the free XTT-hosted brain is busy — try again in a bit"
+      quotaHint: "Pixie APIs are suspended — replies were Google Gemini via an XTT proxy, not XTT's own model"
     }
   };
   function provider(id) { return PROVIDERS[id] || PROVIDERS.openai; }
@@ -405,7 +405,7 @@
       if (key) {
         notice.innerHTML = prov.id === "pixiedev"
           ? "Pixie's <strong>" + esc(prov.brain) + "</strong> is connected — the " +
-            "<strong>free XTT-hosted brain</strong> with your XTT key (" + esc(maskKey(key)) + "), " +
+            "<strong>Google Gemini via an XTT proxy</strong> (Google's model, not XTT's; Pixie APIs suspended) with your XTT key (" + esc(maskKey(key)) + "), " +
             "stored only in this browser and sent only to " + esc(prov.host) + ". " +
             "XTT/maths questions still answer locally, free."
           : "Pixie's <strong>" + esc(prov.brain) + "</strong> is connected with " +
@@ -419,7 +419,7 @@
         notice.innerHTML = "Pixie is running on her <strong>free brain</strong> (Pollinations, no key needed) " +
           "plus her local XTT/maths tricks. Free brain is rate-limited, so she may " +
           "occasionally fall back to local answers. Bring your own key below " +
-          "(Pixie Dev / NVIDIA Build / Gemini / Grok / OpenAI) for a bigger brain.";
+          "(NVIDIA Build / Gemini / Grok / OpenAI) for a bigger brain. Pixie APIs are suspended.";
       }
       if (keyStatus) {
         var saved = Object.keys(PROVIDERS).filter(function (id) { return providerKey(id); })
