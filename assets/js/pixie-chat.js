@@ -65,14 +65,22 @@
       host: "xttnotebook-main.vercel.app", modelVar: "PIXIE_DEV_MODEL",
       defaultModel: "",
       keyStorage: "xttsearch.pixieDevKey.v1",
-      prefix: "xdev_", placeholder: "xdev_… (or pixiedev_…)",
+      prefix: "xtt_, xdev_, xtt.one_, xapi_ or pixiedev_",
+      placeholder: "xtt_… / xdev_… / xtt.one_… / xapi_…",
       quotaHint: "the free XTT-hosted brain is busy — try again in a bit"
     }
   };
   function provider(id) { return PROVIDERS[id] || PROVIDERS.openai; }
   function detectProvider(key) {
-    key = String(key || "");
-    if (/^(xdev_|pixiedev_)/.test(key)) return "pixiedev";
+    key = String(key || "").trim();
+    /* XTT keys from api.xtt.one, by tier: xtt_ normal users,
+       xdev_ Developer Accounts, xtt.one_ staff/verified/companies
+       (also PIXIE CLI / PIXIE BUILD), xapi_ staff/verified/companies
+       (most powerful, highest limits); pixiedev_ legacy founder keys.
+       Limits rise with the tier. xtt.one_ is checked before xtt_ and
+       its dot is escaped, so near-misses like xttxone_… or xtt.one-…
+       don't match; a bare prefix with nothing after it isn't a key. */
+    if (/^(xtt\.one_|xapi_|xdev_|xtt_|pixiedev_)\S/.test(key)) return "pixiedev";
     if (/^(xai-|grok_)/.test(key)) return "xai";
     if (/^nvapi-/.test(key)) return "nvidia";
     if (/^(AQ\.|AIza)/.test(key)) return "gemini";
@@ -392,7 +400,7 @@
       if (key) {
         notice.innerHTML = prov.id === "pixiedev"
           ? "Pixie's <strong>" + esc(prov.brain) + "</strong> is connected — the " +
-            "<strong>free XTT-hosted brain</strong> with your founder key (" + esc(maskKey(key)) + "), " +
+            "<strong>free XTT-hosted brain</strong> with your XTT key (" + esc(maskKey(key)) + "), " +
             "stored only in this browser and sent only to " + esc(prov.host) + ". " +
             "XTT/maths questions still answer locally, free."
           : "Pixie's <strong>" + esc(prov.brain) + "</strong> is connected with " +
@@ -526,7 +534,7 @@
       }
       var detected = detectProvider(v);
       if (!detected) {
-        bubble("assistant", "That doesn't look like a Pixie Dev (xdev_ or pixiedev_), OpenAI (sk-), NVIDIA (nvapi-), " +
+        bubble("assistant", "That doesn't look like a Pixie Dev (xtt_, xdev_, xtt.one_, xapi_ or pixiedev_), OpenAI (sk-), NVIDIA (nvapi-), " +
           "Gemini (AQ. or AIza) or Grok (xai- or grok_) key. Nothing saved.");
         return;
       }
