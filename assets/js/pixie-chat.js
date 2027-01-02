@@ -65,14 +65,14 @@
       host: "xttnotebook-main.vercel.app", modelVar: "PIXIE_DEV_MODEL",
       defaultModel: "",
       keyStorage: "xttsearch.pixieDevKey.v1",
-      prefix: "pixiedev_", placeholder: "pixiedev_…",
+      prefix: "xdev_", placeholder: "xdev_… (or pixiedev_…)",
       quotaHint: "the free XTT-hosted brain is busy — try again in a bit"
     }
   };
   function provider(id) { return PROVIDERS[id] || PROVIDERS.openai; }
   function detectProvider(key) {
     key = String(key || "");
-    if (/^pixiedev_/.test(key)) return "pixiedev";
+    if (/^(xdev_|pixiedev_)/.test(key)) return "pixiedev";
     if (/^(xai-|grok_)/.test(key)) return "xai";
     if (/^nvapi-/.test(key)) return "nvidia";
     if (/^(AQ\.|AIza)/.test(key)) return "gemini";
@@ -526,7 +526,7 @@
       }
       var detected = detectProvider(v);
       if (!detected) {
-        bubble("assistant", "That doesn't look like a Pixie Dev (pixiedev_), OpenAI (sk-), NVIDIA (nvapi-), " +
+        bubble("assistant", "That doesn't look like a Pixie Dev (xdev_ or pixiedev_), OpenAI (sk-), NVIDIA (nvapi-), " +
           "Gemini (AQ. or AIza) or Grok (xai- or grok_) key. Nothing saved.");
         return;
       }
