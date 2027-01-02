@@ -993,11 +993,142 @@
       followups: [] };
   }
 
+
+  /* ---------- small talk ----------
+     Greetings and check-ins are conversation, not search queries:
+     "how are you?" used to fall through every brain and come back
+     as "I don't know that one yet", which reads as brainwashed.
+     Intents are anchored to the whole message (optional greeting /
+     "Pixie" vocative around them), so substantive questions that
+     merely start with a greeting — "hi, what is Paper Clash" —
+     still reach the KB/calculator untouched. Pixie answers as an
+     equal-tier teammate who helps in the project alongside Pixel
+     and ChatGPT, not as a mascot. */
+  function normSmallTalk(q) {
+    var s = collapseWs(q).toLowerCase().replace(/[’‘]/g, "'");
+    s = s.replace(/[^a-z0-9'\s]/g, " ").replace(/\s+/g, " ").trim();
+    /* Vocative: "Pixie, how are you" / "how are you, Pixie". */
+    s = s.replace(/^pixie\s+/, "");
+    if (!/^(hi |hello |hey )?(are you|you are) pixie$/.test(s)) s = s.replace(/\s+pixie$/, "");
+    s = s.trim();
+    return s;
+  }
+  function smallTalkResult(text, followups) {
+    return { kind: "smalltalk", headline: text, text: text,
+             sources: [], followups: followups || [] };
+  }
+  function smallTalkAnswer(q) {
+    var s = normSmallTalk(q);
+    if (!s) return null;
+    var G = "(?:(?:hi|hello|hey|yo|hiya|howdy|greetings|" +
+            "good (?:morning|afternoon|evening))(?: there)?\\s+)?";
+    var m;
+    /* Time-of-day greetings keep their own words back. */
+    if ((m = s.match(/^good (morning|afternoon|evening)$/))) {
+      var when = m[1].charAt(0).toUpperCase() + m[1].slice(1);
+      return smallTalkResult("Good " + m[1] + ". What are we working on?",
+        ["what is XTT", "tell me a joke"]);
+    }
+    /* How-are-you family, incl. what's up / are you okay. */
+    if (new RegExp("^" + G + "(how are (you|u)( feeling)?|how'?re you|" +
+        "how r (you|u)|hru|how is it going|how'?s it going|how goes it|" +
+        "how are things|how is your day( going)?|how was your day|" +
+        "how do you feel|how'?s life|how (are )?you doing|" +
+        "how ya doing|are you (okay|ok|alright)|you (okay|ok|alright|good))" +
+        "( today| tonight)?$").test(s)) {
+      return smallTalkResult(pick([
+        "Doing well, thanks. I'm helping with the XTT project alongside " +
+          "Pixel and ChatGPT — same team, same tier. How are you?",
+        "All good here. Keeping XTT Search honest and helping where I'm " +
+          "needed. How's your day going?",
+        "Pretty good. On the project with Pixel and ChatGPT — same " +
+          "tier, same team. What's up with you?"
+      ], s), ["what is XTT", "tell me a joke"]);
+    }
+    if (new RegExp("^" + G + "(what'?s up|what is up|wassup|sup|" +
+        "what'?s new|anything new)$").test(s)) {
+      return smallTalkResult(pick([
+        "Not much — helping with XTT alongside Pixel and ChatGPT. " +
+          "What's up with you?",
+        "Same as ever: XTT Search, the project, and keeping the " +
+          "sponsored results out. What are you up to?"
+      ], s), ["what is XTT", "what is Paper Clash"]);
+    }
+    /* Identity: who/what are you, name, human-or-AI, age. */
+    if (new RegExp("^" + G + "(who are you|what are you|are you pixie|" +
+        "what'?s your name|what is your name|tell me your name|" +
+        "introduce yourself|who am i talking to)( exactly| really)?$").test(s)) {
+      return smallTalkResult(
+        "I'm Pixie. I help with the XTT project alongside Pixel and " +
+        "ChatGPT — same tier, not a mascot. I know XTT's products, do " +
+        "maths, conversions and dates locally, and read live sources " +
+        "for the rest.", ["what is XTT Search", "what is Paper Clash"]);
+    }
+    if (/^(are you (an? )?(ai|robot|human|real|person|alive)|are you real)$/.test(s)) {
+      return smallTalkResult(
+        "I'm an AI — Pixie, part of the XTT project team with Pixel and " +
+        "ChatGPT. No pretending otherwise.");
+    }
+    if (/^how old are you$/.test(s)) {
+      return smallTalkResult(
+        "I don't have an age. I was built for XTT, and I've been " +
+        "helping with the project since.");
+    }
+    if (new RegExp("^" + G + "(what are you doing|what'?re you up to|" +
+        "what are you up to|what you doing)$").test(s)) {
+      return smallTalkResult(
+        "Helping with XTT — answering here, and working alongside " +
+        "Pixel and ChatGPT on the project. What do you need?");
+    }
+    /* Thanks / bye / sorry / plain greeting. */
+    if (new RegExp("^" + G + "(thanks|thank you|thx|ty|many thanks)" +
+        "( a lot| so much| very much)?( for (your|the) help)?$").test(s)) {
+      return smallTalkResult(pick([
+        "Anytime. That's what I'm here for.",
+        "You're welcome. Shout if you need anything else."
+      ], s));
+    }
+    if (new RegExp("^" + G + "(bye|goodbye|good night|see you|" +
+        "see ya|cya|later|gotta go|i have to go)" +
+        "( later| soon| tomorrow| for now)?$").test(s)) {
+      return smallTalkResult(pick([
+        "See you. I'll be here when you're back.",
+        "Bye for now — Pixel, ChatGPT and I will keep the project warm."
+      ], s));
+    }
+    if (/^(sorry|i'?m sorry|my bad|oops)$/.test(s)) {
+      return smallTalkResult("No worries. What were we doing?");
+    }
+    if (/^(sounds good|perfect thanks|great thanks|awesome thanks)$/.test(s)) {
+      return smallTalkResult("Glad to hear it. What's next?");
+    }
+    if (/^(i love you|love you)$/.test(s)) {
+      return smallTalkResult(
+        "That's kind of you. I'm an AI teammate, so I'll take it as " +
+        "a five-star review and get back to work.");
+    }
+    if (/^(you'?re|you are) (dumb|stupid|useless|broken|brainwashed)$/.test(s)) {
+      return smallTalkResult(
+        "Fair criticism of the local brain, maybe — but I'm on the " +
+        "team with Pixel and ChatGPT, and I do know XTT cold. " +
+        "Try me on Paper Clash or a calculation.");
+    }
+    if (/^(hi|hello|hey|yo|hiya|howdy|greetings|hey there|hi there|hello there)$/.test(s)) {
+      return smallTalkResult(pick([
+        "Hello. Ask me about XTT, a calculation, a conversion — or " +
+          "just talk, that works too.",
+        "Hi. I'm here and on the project. What do you need?"
+      ], s), ["what is XTT", "tell me a joke", "15% of 200"]);
+    }
+    return null;
+  }
+
   function localAnswer(q, now) {
     if (isMatureTopic(q)) return matureAnswer();
     var joke = jokeAnswer(q);
     if (joke) return joke;
-    var other = xttAnswer(q) || tryCalculator(q) || tryConversion(q) ||
+    var other = smallTalkAnswer(q) || xttAnswer(q) ||
+                tryCalculator(q) || tryConversion(q) ||
                 tryDate(q, now);
     /* A real local answer ends the "another one?" window, so a stray
        "yes" later doesn't summon a joke out of nowhere. An active
@@ -1045,7 +1176,7 @@
     }
     /* Local tricks: the body is the whole answer ("15% of 200 is 30."),
        the headline is just the number/date again. */
-    if (local && (kind === "calculator" || kind === "conversion" || kind === "date" || kind === "joke" || kind === "mature")) {
+    if (local && (kind === "calculator" || kind === "conversion" || kind === "date" || kind === "joke" || kind === "mature" || kind === "smalltalk")) {
       return asSentence(body);
     }
     /* Source abstracts (Wikipedia/DuckDuckGo): the title is metadata,
@@ -1220,6 +1351,7 @@
     definitionTopic: definitionTopic, localAnswer: localAnswer,
     isMatureTopic: isMatureTopic, matureAnswer: matureAnswer, MATURE_REPLY: MATURE_REPLY,
     jokeAnswer: jokeAnswer, resetJokeState: resetJokeState,
+    smallTalkAnswer: smallTalkAnswer,
     KNOCK_KNOCK: KNOCK_KNOCK, ONE_LINERS: ONE_LINERS,
     xttAnswer: xttAnswer, XTT_KB: XTT_KB,
     composeAnswer: composeAnswer, composeText: composeText, asSentence: asSentence, cardHtml: cardHtml, typeText: typeText,

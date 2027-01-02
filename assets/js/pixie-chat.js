@@ -130,15 +130,20 @@
   }
 
   /* ---------- local brain fallback ---------- */
+  /* Fallback only, for when pixie.js itself failed to load — the
+     brain's smallTalkAnswer normally claims these first. Same
+     equal-tier voice: Pixie helps in the project alongside Pixel
+     and ChatGPT, she is not a mascot. */
   var SMALL_TALK = [
-    [/^(hi|hello|hey|yo|hiya|sup)\b/i, "Hey hey! Tiny fairy, big opinions. Ask me maths, dates, meanings — or anything about XTT."],
-    [/how are you/i, "Sparkly, thanks for asking. Slightly underpowered until someone brings me an API key, but sparkly."],
-    [/who are you|your name/i, "I'm Pixie, XTT Search's tiny AI fairy. I know XTT's products by heart and I crunch numbers like a champ."],
-    [/thank/i, "Anytime! That's what the sparkles are for."],
-    [/bye|goodbye/i, "Bye! I'll be here, hovering."],
+    [/^(hi|hello|hey|yo|hiya|howdy|greetings)\b/i, "Hello. I'm here and on the project — ask me about XTT, maths, dates, or just talk."],
+    [/good (morning|afternoon|evening)/i, "Hello. What are we working on?"],
+    [/how are you|how'?s it going|how are things|what'?s up|are you (okay|alright)/i, "Doing well, thanks. I'm helping with the XTT project alongside Pixel and ChatGPT — same team, same tier. How are you?"],
+    [/who are you|your name/i, "I'm Pixie. I help with the XTT project alongside Pixel and ChatGPT — same tier, not a mascot. I know XTT's products and crunch numbers locally."],
+    [/thank/i, "Anytime. That's what I'm here for."],
+    [/bye|goodbye|good night|see you/i, "See you. Pixel, ChatGPT and I will keep the project warm."],
     [/joke/i, "Why did the search engine break up with the sponsored result? It was tired of being sold a relationship."],
-    [/love you/i, "Aww. I love you too, in a strictly platonic fairy way."],
-    [/dumb|stupid|useless/i, "Rude. Accurate about my current brain size, but rude. Bring your own API key (OpenAI, NVIDIA, Gemini or Grok) and I'll be devastatingly smart."]
+    [/love you/i, "That's kind of you. I'm an AI teammate, so I'll take it as a five-star review and get back to work."],
+    [/dumb|stupid|useless|brainwashed/i, "Fair criticism of the local brain, maybe — but I'm on the team with Pixel and ChatGPT, and I do know XTT cold. Try me on Paper Clash or a calculation."]
   ];
   function matureReply(text) {
     var P = (typeof window !== "undefined" && window.XTTPixie) || null;
