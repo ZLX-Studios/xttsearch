@@ -42,12 +42,15 @@
   </section>
 
   <details class="chat-connect">
-    <summary>Optional: bring your own key (NVIDIA Build / Gemini / Grok / OpenAI brain)</summary>
+    <summary>Optional: bring your own key (Pixie Dev / NVIDIA Build / Gemini / Grok / OpenAI brain)</summary>
     <p>By default Pixie runs on a free no-key brain (Pollinations) — nothing
        to set up. Want her smarter? Pick a provider, paste <strong>your
        own</strong> API key below, and she'll talk to it directly from your
        browser. No proxy, no workers.dev, nothing to deploy.</p>
     <ul class="chat-provider-list">
+      <li><strong>Pixie Dev (XTT)</strong> (free XTT-hosted brain) — paste a
+        <code>pixiedev_</code> key from the founder. It is sent only to
+        <code>xttnotebook-main.vercel.app</code>, nowhere else.</li>
       <li><strong>NVIDIA Build</strong> (free credits, big open models like
         Llama 3.3 70B) — get an <code>nvapi-</code> key at
         <a href="https://build.nvidia.com" target="_blank" rel="noopener">build.nvidia.com</a>.
@@ -68,7 +71,8 @@
     </ul>
     <p><strong>Your key stays in this browser</strong> (localStorage only,
        one slot per provider) and is sent only to that provider's API host
-       (<code>integrate.api.nvidia.com</code>,
+       (<code>xttnotebook-main.vercel.app</code> for Pixie Dev,
+       <code>integrate.api.nvidia.com</code>,
        <code>generativelanguage.googleapis.com</code>,
        <code>api.x.ai</code> or <code>api.openai.com</code>) when you chat. It is never sent to XTT
        and never put in the site's code. Anyone with access to this browser
@@ -78,6 +82,7 @@
        switches to her free brain instead of going dumb.</p>
     <form data-key-form class="chat-api-form" autocomplete="off">
       <select data-provider aria-label="API provider">
+        <option value="pixiedev">Pixie Dev (XTT)</option>
         <option value="nvidia">NVIDIA Build</option>
         <option value="gemini">Google Gemini</option>
         <option value="xai">xAI Grok</option>
@@ -105,6 +110,6 @@
 <script src="/assets/js/common.js?v=24"></script>
 <script src="/assets/js/pixie.js?v=24"></script>
 <script src="/assets/js/pixie-config.js?v=24"></script>
-<script src="/assets/js/pixie-chat.js?v=24"></script>
+<script src="/assets/js/pixie-chat.js?v=25"></script>
 </body>
 </html>

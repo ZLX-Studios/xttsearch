@@ -6,7 +6,7 @@
    first, Quota/rate-limit errors show a clear notice, then try the free
    Pollinations brain; local is only the last resort.
    Optional upgrade — bring your own key: the visitor picks a
-   provider (OpenAI / NVIDIA Build / Google Gemini / xAI Grok) and pastes their
+   provider (Pixie Dev (XTT) / OpenAI / NVIDIA Build / Google Gemini / xAI Grok) and pastes their
    own key on /pixie/; it lives only in their browser's localStorage
    and is sent only to that provider's API host. NVIDIA Build may
    block direct browser (CORS) calls — that failure is shown clearly
@@ -58,11 +58,21 @@
       keyStorage: "xttsearch.pixieGeminiKey.v1",
       prefix: "AQ.", placeholder: "AQ.… (or AIza…)",
       quotaHint: "check your free-tier limits in Google AI Studio"
+    },
+    pixiedev: {
+      id: "pixiedev", label: "Pixie Dev (XTT)", brain: "Pixie Dev brain",
+      endpoint: "https://xttnotebook-main.vercel.app/api/chat",
+      host: "xttnotebook-main.vercel.app", modelVar: "PIXIE_DEV_MODEL",
+      defaultModel: "",
+      keyStorage: "xttsearch.pixieDevKey.v1",
+      prefix: "pixiedev_", placeholder: "pixiedev_…",
+      quotaHint: "the free XTT-hosted brain is busy — try again in a bit"
     }
   };
   function provider(id) { return PROVIDERS[id] || PROVIDERS.openai; }
   function detectProvider(key) {
     key = String(key || "");
+    if (/^pixiedev_/.test(key)) return "pixiedev";
     if (/^(xai-|grok_)/.test(key)) return "xai";
     if (/^nvapi-/.test(key)) return "nvidia";
     if (/^(AQ\.|AIza)/.test(key)) return "gemini";
@@ -188,8 +198,44 @@
     "feel free to ask! Think this was blocked by mistake? Contact XTT at " +
     "helloitsmilan_@xtt.one or submit a ticket and we'll take a look.\"";
 
+  function askPixieDev(history, key) {
+    var prov = provider("pixiedev");
+    var messages = history.slice(-MAX_SEND).map(function (m) {
+      return { role: m.role, content: m.content };
+    });
+    return fetch(prov.endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-pixie-key": key
+      },
+      body: JSON.stringify({ messages: messages, system: SYSTEM_PROMPT })
+    }).catch(function () {
+      var err = new Error(prov.label + " couldn't be reached from your browser (network/CORS)");
+      err.code = "cors_or_network"; err.provider = prov.id;
+      throw err;
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (data) {
+        if (r.ok && data.reply) return String(data.reply).trim();
+        var err;
+        if (r.status === 401) {
+          err = new Error(prov.label + " rejected that key (401) — check it and try again");
+          err.code = "invalid_key"; err.status = 401;
+        } else if (r.status === 429) {
+          err = new Error(prov.label + " rate limit (429) — too many requests, wait a bit and try again");
+          err.code = "rate_limit"; err.status = 429;
+        } else {
+          err = new Error(data.error ? prov.label + ": " + data.error : prov.label + " said " + r.status);
+          err.code = "provider_error"; err.status = r.status;
+        }
+        err.provider = prov.id;
+        throw err;
+      });
+    });
+  }
   function askProvider(history, providerId, key) {
     var prov = provider(providerId);
+    if (prov.id === "pixiedev") return askPixieDev(history, key);
     var model = (typeof window !== "undefined" && window[prov.modelVar]) || prov.defaultModel;
     var messages = [{ role: "system", content: SYSTEM_PROMPT }].concat(
       history.slice(-MAX_SEND).map(function (m) {
@@ -243,6 +289,7 @@
   function askNvidia(history, key) { return askProvider(history, "nvidia", key); }
   function askGemini(history, key) { return askProvider(history, "gemini", key); }
   function askXai(history, key) { return askProvider(history, "xai", key); }
+  function askPixieDevKey(history, key) { return askProvider(history, "pixiedev", key); }
 
   function askPollinations(history) {
     var url = (typeof window !== "undefined" && window.PIXIE_POLLINATIONS_URL) ||
@@ -343,10 +390,15 @@
         if (document.activeElement !== keyInput) keyInput.value = "";
       }
       if (key) {
-        notice.innerHTML = "Pixie's <strong>" + esc(prov.brain) + "</strong> is connected with " +
-          "<strong>your own " + esc(prov.label) + " key</strong> (" + esc(maskKey(key)) + "), " +
-          "stored only in this browser and sent only to " + esc(prov.host) + ". " +
-          "XTT/maths questions still answer locally, free.";
+        notice.innerHTML = prov.id === "pixiedev"
+          ? "Pixie's <strong>" + esc(prov.brain) + "</strong> is connected — the " +
+            "<strong>free XTT-hosted brain</strong> with your founder key (" + esc(maskKey(key)) + "), " +
+            "stored only in this browser and sent only to " + esc(prov.host) + ". " +
+            "XTT/maths questions still answer locally, free."
+          : "Pixie's <strong>" + esc(prov.brain) + "</strong> is connected with " +
+            "<strong>your own " + esc(prov.label) + " key</strong> (" + esc(maskKey(key)) + "), " +
+            "stored only in this browser and sent only to " + esc(prov.host) + ". " +
+            "XTT/maths questions still answer locally, free.";
       } else if (url) {
         notice.innerHTML = "Pixie's big brain is connected via a configured proxy. " +
           "Messages go to that proxy; history stays in your browser.";
@@ -354,7 +406,7 @@
         notice.innerHTML = "Pixie is running on her <strong>free brain</strong> (Pollinations, no key needed) " +
           "plus her local XTT/maths tricks. Free brain is rate-limited, so she may " +
           "occasionally fall back to local answers. Bring your own key below " +
-          "(NVIDIA Build / Gemini / Grok / OpenAI) for a bigger brain.";
+          "(Pixie Dev / NVIDIA Build / Gemini / Grok / OpenAI) for a bigger brain.";
       }
       if (keyStatus) {
         var saved = Object.keys(PROVIDERS).filter(function (id) { return providerKey(id); })
@@ -474,7 +526,7 @@
       }
       var detected = detectProvider(v);
       if (!detected) {
-        bubble("assistant", "That doesn't look like an OpenAI (sk-), NVIDIA (nvapi-), " +
+        bubble("assistant", "That doesn't look like a Pixie Dev (pixiedev_), OpenAI (sk-), NVIDIA (nvapi-), " +
           "Gemini (AQ. or AIza) or Grok (xai- or grok_) key. Nothing saved.");
         return;
       }
@@ -508,7 +560,7 @@
     input.focus();
   }
 
-  var api = { localReply: localReply, matureReply: matureReply, apiUrl: apiUrl, askProxy: askProxy, askProvider: askProvider, askOpenAI: askOpenAI, askNvidia: askNvidia, askGemini: askGemini, askXai: askXai, askPollinations: askPollinations, askWithFallback: askWithFallback, noticeFor: noticeFor, openAiKey: openAiKey, saveOpenAiKey: saveOpenAiKey, providerKey: providerKey, saveProviderKey: saveProviderKey, selectedProvider: selectedProvider, saveSelectedProvider: saveSelectedProvider, detectProvider: detectProvider, PROVIDERS: PROVIDERS, maskKey: maskKey, SYSTEM_PROMPT: SYSTEM_PROMPT };
+  var api = { localReply: localReply, matureReply: matureReply, apiUrl: apiUrl, askProxy: askProxy, askProvider: askProvider, askOpenAI: askOpenAI, askNvidia: askNvidia, askGemini: askGemini, askXai: askXai, askPixieDev: askPixieDevKey, askPollinations: askPollinations, askWithFallback: askWithFallback, noticeFor: noticeFor, openAiKey: openAiKey, saveOpenAiKey: saveOpenAiKey, providerKey: providerKey, saveProviderKey: saveProviderKey, selectedProvider: selectedProvider, saveSelectedProvider: saveSelectedProvider, detectProvider: detectProvider, PROVIDERS: PROVIDERS, maskKey: maskKey, SYSTEM_PROMPT: SYSTEM_PROMPT };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") {
     window.XTTPixieChat = api;
